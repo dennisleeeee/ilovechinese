@@ -4,9 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="An eight-week conversational Mandarin course for Anna, with pronunciation practice and a beginner quiz.">
+  <meta name="referrer" content="no-referrer">
   <title>ilovechinese</title>
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
+  <script src="progress.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -14,7 +16,7 @@
     <div class="shell header-inner">
       <a class="brand" href="#main"><span class="brand-mark" lang="zh-Hans" aria-hidden="true">爱</span> ilovechinese</a>
       <nav aria-label="Main navigation">
-        <a href="#roadmap">Roadmap</a><a href="#practice">Practice</a><a href="#quiz">Quiz</a>
+        <a href="#roadmap">Roadmap</a><a href="#practice">Practice</a><a href="#quiz">Quiz</a><a href="#progress" id="progress-nav">Progress</a>
       </nav>
     </div>
   </header>
@@ -66,6 +68,43 @@
     <section class="section quiz-section" id="quiz" aria-labelledby="quiz-title">
       <div class="section-heading"><div><h2 id="quiz-title">Beginner Mandarin quiz</h2><p>See how many greetings and everyday phrases you remember.</p></div></div>
       <form class="panel quiz" id="quiz-form"></form>
+    </section>
+    <section class="section" id="progress" aria-labelledby="progress-title">
+      <div class="section-heading"><div><h2 id="progress-title">Shared progress</h2></div></div>
+      <div class="panel sharing-panel">
+        <div id="progress-setup">
+          <p>Create a dashboard to see completed weeks, recent quiz scores, and the last update.</p>
+          <button class="button" type="button" id="create-dashboard">Create dashboard</button>
+        </div>
+        <div id="progress-links" hidden>
+          <p>Send the learner link to Anna and save the dashboard link so you can reopen it.</p>
+          <label for="learner-link">Learner link</label>
+          <input id="learner-link" readonly>
+          <label for="dashboard-link">Dashboard link</label>
+          <input id="dashboard-link" readonly>
+        </div>
+        <div id="progress-consent" hidden>
+          <p>Connect to share completed weeks and new quiz scores with their dates. A new dashboard also includes weeks already saved in this browser. You can stop sharing from this browser at any time.</p>
+          <button class="button" type="button" id="connect-learner">Connect and share progress</button>
+        </div>
+        <div id="progress-connected" hidden>
+          <p>This browser is sharing your completed weeks and new quiz scores.</p>
+          <button class="secondary" type="button" id="disconnect-learner">Stop sharing from this browser</button>
+        </div>
+        <div id="progress-dashboard" hidden>
+          <div class="dashboard-heading">
+            <h3 id="dashboard-summary">Loading progress…</h3>
+            <button class="secondary" type="button" id="refresh-dashboard">Refresh</button>
+          </div>
+          <p id="dashboard-activity"></p>
+          <div class="dashboard-columns">
+            <div><h4>Completed weeks</h4><ul id="dashboard-weeks"></ul></div>
+            <div><h4>Recent quiz scores</h4><ul id="dashboard-quizzes"></ul></div>
+          </div>
+        </div>
+        <div id="progress-retry" hidden><button class="secondary" type="button" id="retry-progress">Retry sync</button></div>
+        <p id="progress-status" role="status"></p>
+      </div>
     </section>
     <noscript><p>Enable JavaScript to open the lessons and take the quiz.</p></noscript>
   </main>

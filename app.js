@@ -121,16 +121,18 @@ const questions = [
 
 const progressKey = 'mandarin-with-anna-progress';
 const completed = new Set();
-try {
-  const saved = JSON.parse(localStorage.getItem(progressKey));
-  if (Array.isArray(saved)) {
-    for (const week of saved) {
-      if (Number.isInteger(week) && week >= 0 && week < course.length) completed.add(week);
+function localWeeks() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(progressKey));
+    if (Array.isArray(saved)) {
+      return saved.filter(week => Number.isInteger(week) && week >= 0 && week < course.length);
     }
+  } catch {
+    // Keep the current session usable if storage is unavailable.
   }
-} catch {
-  // Keep the current session usable if storage is unavailable.
+  return [];
 }
+for (const week of localWeeks()) completed.add(week);
 
 let currentWeek = 0;
 let currentLesson = 0;
@@ -146,6 +148,14 @@ function updateRoadmap() {
     button.querySelector('small').textContent = `Week ${index + 1}${completed.has(index) ? ' · Complete' : ''}`;
   }
   progress.textContent = `${completed.size} of ${course.length} weeks practiced`;
+}
+
+function replaceCompletedWeeks(weeks) {
+  completed.clear();
+  for (const week of weeks) completed.add(week);
+  updateRoadmap();
+  lesson.querySelector('#week-complete').textContent = completed.has(currentWeek)
+    ? 'Undo week completion' : 'Mark week practiced';
 }
 
 function renderLesson() {
@@ -201,10 +211,13 @@ lesson.addEventListener('click', (event) => {
   if (event.target.id === 'week-complete') {
     if (completed.has(currentWeek)) completed.delete(currentWeek);
     else completed.add(currentWeek);
-    try {
-      localStorage.setItem(progressKey, JSON.stringify([...completed]));
-    } catch {
-      // The progress indicator still works until the page closes.
+    const value = Number(completed.has(currentWeek));
+    if (!window.progressSharing?.record({type: 'week', week: currentWeek, value})) {
+      try {
+        localStorage.setItem(progressKey, JSON.stringify([...completed]));
+      } catch {
+        // The progress indicator still works until the page closes.
+      }
     }
     updateRoadmap();
     event.target.textContent = completed.has(currentWeek) ? 'Undo week completion' : 'Mark week practiced';
@@ -303,6 +316,7 @@ quiz.addEventListener('submit', (event) => {
     }
     message.hidden = false;
   }
+  if (!quizResult.textContent) window.progressSharing?.record({type: 'quiz', value: score});
   quizResult.textContent = `You got ${score} out of ${questions.length} correct.`;
 });
 
