@@ -4,7 +4,7 @@ import { BlobPreconditionFailedError, get, put } from '@vercel/blob';
 const blobOptions = { access: 'private', contentType: 'application/json' };
 const jsonHeaders = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
 const tokenHash = token => createHash('sha256').update(token).digest('hex');
-const matches = (hash, expected) => timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(expected, 'hex'));
+const matches = (hash, expected) => typeof expected === 'string' && timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(expected, 'hex'));
 const pairPath = id => `progress/v1/${id}.json`;
 
 function json(status, payload) {

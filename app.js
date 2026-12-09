@@ -111,14 +111,6 @@ const course = [
   ]]]],
 ];
 
-const questions = [
-  ['What does <span lang="zh-Hans">早安</span> mean?', ['Good night', 'Good morning', 'Thank you'], 1],
-  ['How do you say “I’m hungry”?', ['我累了', '我想你', '我饿了'], 2, 'zh-Hans'],
-  ['What does <span lang="zh-Hans">谢谢</span> mean?', ['Thank you', 'Sorry', 'Goodbye'], 0],
-  ['How do you say “I miss you”?', ['我不知道', '我想你', '我听不懂'], 1, 'zh-Hans'],
-  ['What does <span lang="zh-Hans">抱抱</span> mean?', ['Huggies', 'Good morning', 'Wait a moment'], 0],
-];
-
 const progressKey = 'mandarin-with-anna-progress';
 const completed = new Set();
 function localWeeks() {
@@ -175,14 +167,14 @@ function renderLesson() {
     <ul class="phrases">
       ${phrases.map(([hanzi, pinyin, english]) => `
         <li class="phrase">
-          <div class="phrase-word"><span class="hanzi" lang="zh-Hans">${hanzi}</span><span class="pinyin" lang="zh-Latn">${pinyin}</span></div>
+          <strong class="pinyin" lang="zh-Latn">${pinyin}</strong>
           <span class="translation">${english}</span>
           <button class="listen" type="button" data-say="${hanzi}" aria-label="Listen to ${pinyin}">Listen</button>
         </li>
       `).join('')}
     </ul>
     <div class="lesson-footer">
-      <button class="secondary" type="button" id="week-complete">${isComplete ? 'Undo week completion' : 'Mark week practiced'}</button>
+      <button class="secondary" type="button" id="week-complete" ${window.accountProgress?.isReviewer() ? 'hidden' : ''}>${isComplete ? 'Undo week completion' : 'Mark week practiced'}</button>
     </div>`;
 }
 
@@ -212,7 +204,8 @@ lesson.addEventListener('click', (event) => {
     if (completed.has(currentWeek)) completed.delete(currentWeek);
     else completed.add(currentWeek);
     const value = Number(completed.has(currentWeek));
-    if (!window.progressSharing?.record({type: 'week', week: currentWeek, value})) {
+    const update = {type: 'week', week: currentWeek, value};
+    if (!window.accountProgress?.record(update) && !window.progressSharing?.record(update)) {
       try {
         localStorage.setItem(progressKey, JSON.stringify([...completed]));
       } catch {
@@ -226,7 +219,7 @@ lesson.addEventListener('click', (event) => {
 
 document.querySelector('#tones').innerHTML = tones.map(([hanzi, pinyin, meaning]) => `
   <button class="tone" type="button" data-say="${hanzi}">
-    <span><strong class="hanzi" lang="zh-Hans">${hanzi}</strong> <span lang="zh-Latn">${pinyin}</span></span>
+    <strong class="pinyin" lang="zh-Latn">${pinyin}</strong>
     <span>${meaning}</span>
   </button>
 `).join('');
@@ -259,71 +252,6 @@ document.querySelector('#practice').addEventListener('click', (event) => {
     speechStatus.textContent = 'Mandarin audio could not play. Check your device’s speech settings.';
   };
   synthesizer.speak(utterance);
-});
-
-const quiz = document.querySelector('#quiz-form');
-quiz.innerHTML = `
-  <p class="quiz-count" aria-live="polite" id="quiz-count">0/${questions.length} answered</p>
-  ${questions.map(([question, options, , language], index) => `
-    <fieldset class="question" aria-describedby="feedback-${index}">
-      <legend>${index + 1}. ${question}</legend>
-      <div class="answers">
-        ${options.map((option, optionIndex) => `
-          <label class="option">
-            <input type="radio" name="answer-${index}" value="${optionIndex}" required>
-            <span lang="${language || 'en'}">${option}</span>
-          </label>`).join('')}
-      </div>
-      <p class="feedback" id="feedback-${index}" hidden></p>
-    </fieldset>`).join('')}
-  <div class="quiz-actions">
-    <button class="button" type="submit">Check answers</button>
-    <button class="secondary" type="reset">Try again</button>
-  </div>
-  <p class="quiz-result" role="status" id="quiz-result"></p>`;
-
-const quizCount = document.querySelector('#quiz-count');
-const quizResult = document.querySelector('#quiz-result');
-const feedback = [...quiz.querySelectorAll('.feedback')];
-
-function clearScore() {
-  quizResult.textContent = '';
-  for (const message of feedback) {
-    message.hidden = true;
-    message.replaceChildren();
-  }
-}
-
-quiz.addEventListener('change', () => {
-  quizCount.textContent = `${quiz.querySelectorAll('input:checked').length}/${questions.length} answered`;
-  clearScore();
-});
-
-quiz.addEventListener('submit', (event) => {
-  event.preventDefault();
-  const answers = new FormData(quiz);
-  let score = 0;
-  for (const [index, [, options, correct, language]] of questions.entries()) {
-    const message = feedback[index];
-    if (answers.get(`answer-${index}`) === String(correct)) {
-      score++;
-      message.textContent = 'Correct';
-    } else {
-      const answer = document.createElement('span');
-      answer.lang = language || 'en';
-      answer.textContent = options[correct];
-      message.replaceChildren('Correct answer: ', answer);
-    }
-    message.hidden = false;
-  }
-  if (!quizResult.textContent) window.progressSharing?.record({type: 'quiz', value: score});
-  quizResult.textContent = `You got ${score} out of ${questions.length} correct.`;
-});
-
-quiz.addEventListener('reset', () => {
-  quizCount.textContent = `0/${questions.length} answered`;
-  clearScore();
-  quiz.querySelector('input').focus();
 });
 
 updateRoadmap();

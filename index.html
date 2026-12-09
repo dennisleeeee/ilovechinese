@@ -3,18 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="An eight-week conversational Mandarin course for Anna, with pronunciation practice and a beginner quiz.">
+  <meta name="description" content="Conversational Mandarin practice with pinyin, listening exercises, and a speaking quiz.">
   <meta name="referrer" content="no-referrer">
   <title>ilovechinese</title>
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
   <script src="progress.js" defer></script>
+  <script src="accounts.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="shell header-inner">
-      <a class="brand" href="#main"><span class="brand-mark" lang="zh-Hans" aria-hidden="true">爱</span> ilovechinese</a>
+      <a class="brand" href="#main"><span class="brand-mark" aria-hidden="true">mā</span> ilovechinese</a>
       <nav aria-label="Main navigation">
         <a href="#roadmap">Roadmap</a><a href="#practice">Practice</a><a href="#quiz">Quiz</a><a href="#progress" id="progress-nav">Progress</a>
       </nav>
@@ -23,12 +24,12 @@
   <main class="shell" id="main">
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <p class="hero-greeting"><span lang="zh-Hans">你好</span> · Nǐ hǎo</p>
+        <p class="hero-greeting"><span lang="zh-Latn">Nǐ hǎo</span> · Hello</p>
         <h1 id="hero-title">Let’s speak<br>Mandarin.</h1>
         <p>Anna, start with the phrases you can use together every day.</p>
         <a class="button hero-button" href="#practice">Start practicing</a>
       </div>
-      <div class="hero-art" aria-hidden="true"><span lang="zh-Hans">你好</span></div>
+      <div class="hero-art" aria-hidden="true"><span lang="zh-Latn">nǐ hǎo</span></div>
     </section>
 
     <section class="roadmap section" id="roadmap" aria-labelledby="roadmap-title">
@@ -52,7 +53,7 @@
           <section class="panel routine" aria-labelledby="routine-title">
             <h3 id="routine-title">Make it a daily habit</h3>
             <ul>
-              <li>Text a greeting in the morning.</li>
+              <li>Say a greeting in the morning.</li>
               <li>Try five phrases during the day.</li>
               <li>Name foods and drinks at meals.</li>
               <li>Trade simple questions on a drive.</li>
@@ -66,29 +67,94 @@
     </section>
 
     <section class="section quiz-section" id="quiz" aria-labelledby="quiz-title">
-      <div class="section-heading"><div><h2 id="quiz-title">Beginner Mandarin quiz</h2><p>See how many greetings and everyday phrases you remember.</p></div></div>
-      <form class="panel quiz" id="quiz-form"></form>
+      <div class="section-heading"><div><h2 id="quiz-title">Speaking quiz</h2><p>Say your answers in Mandarin, in order, in one voice note. Each prompt is worth one point.</p></div></div>
+      <div class="panel quiz">
+        <ol class="speaking-prompts">
+          <li>Greet someone in the morning.</li>
+          <li>Tell someone you’re hungry.</li>
+          <li>Thank someone.</li>
+          <li>Tell someone you miss them.</li>
+          <li>Ask for a hug.</li>
+        </ol>
+        <p id="voice-sign-in"><a href="#progress">Sign in as the learner</a> to submit your voice note.</p>
+        <form id="voice-form" method="post" hidden>
+          <label for="voice-file">Voice note</label>
+          <input type="file" id="voice-file" accept="audio/*,.m4a,.mp3,.wav,.webm,.ogg,.aac" required>
+          <p class="form-help">Choose an audio file up to 4 MB.</p>
+          <button class="button" type="submit">Submit voice note</button>
+        </form>
+        <p id="voice-status" class="form-status" role="status"></p>
+      </div>
     </section>
     <section class="section" id="progress" aria-labelledby="progress-title">
-      <div class="section-heading"><div><h2 id="progress-title">Shared progress</h2></div></div>
+      <div class="section-heading"><div><h2 id="progress-title">Progress</h2></div></div>
+      <div class="panel sharing-panel">
+        <div id="account-access">
+          <h3 id="account-title">Sign in</h3>
+          <p id="account-intro">Sign in to see practice progress and speaking quiz marks.</p>
+          <form id="account-form" method="post">
+            <div id="account-name-field" hidden>
+              <label for="account-name">Display name</label>
+              <input id="account-name" autocomplete="name" maxlength="60" disabled>
+            </div>
+            <label for="account-username">Username</label>
+            <input id="account-username" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="40" required>
+            <label for="account-password">Password</label>
+            <input id="account-password" type="password" autocomplete="current-password" maxlength="128" required>
+            <p id="account-password-help" class="form-help" hidden>Use at least 12 characters.</p>
+            <div class="account-actions">
+              <button class="button" id="account-submit" type="submit">Sign in</button>
+              <button class="secondary" id="account-toggle" type="button">Create reviewer account</button>
+            </div>
+          </form>
+        </div>
+        <div id="account-dashboard" hidden>
+          <div class="dashboard-heading">
+            <h3 id="account-profile"></h3>
+            <div class="account-actions"><button class="secondary" id="account-refresh" type="button">Refresh</button><button class="secondary" id="account-signout" type="button">Sign out</button></div>
+          </div>
+          <div id="account-invite-panel" hidden>
+            <p>Invite Anna to create a learner account linked to your dashboard.</p>
+            <button class="secondary" id="account-invite" type="button">Create learner invitation</button>
+            <div id="account-invite-field" hidden>
+              <label for="account-invite-link">Learner invitation link</label>
+              <input id="account-invite-link" readonly>
+              <p class="form-help">Send this link to Anna. It expires in seven days.</p>
+            </div>
+          </div>
+          <h4 id="account-week-count"></h4>
+          <ul id="account-weeks"></ul>
+          <h4>Speaking quiz submissions</h4>
+          <div id="account-voices"></div>
+          <div id="account-older-scores" hidden>
+            <h4>Earlier quiz scores</h4>
+            <ul id="account-quiz-history"></ul>
+          </div>
+        </div>
+        <p id="account-status" class="form-status" role="status"></p>
+      </div>
+      <details class="legacy-progress" id="legacy-progress">
+        <summary>Existing progress links</summary>
       <div class="panel sharing-panel">
         <div id="progress-setup">
-          <p>Create a dashboard to see completed weeks, recent quiz scores, and the last update.</p>
+          <p id="progress-setup-text">Create a dashboard to see completed weeks, recent quiz scores, and the last update.</p>
+          <a class="button" id="open-saved-dashboard" hidden>Open saved dashboard</a>
           <button class="button" type="button" id="create-dashboard">Create dashboard</button>
         </div>
         <div id="progress-links" hidden>
-          <p>Send the learner link to Anna and save the dashboard link so you can reopen it.</p>
-          <label for="learner-link">Learner link</label>
-          <input id="learner-link" readonly>
           <label for="dashboard-link">Dashboard link</label>
           <input id="dashboard-link" readonly>
+          <div id="progress-learner-link" hidden>
+            <label for="learner-link">Learner link to send to Anna</label>
+            <input id="learner-link" readonly>
+          </div>
         </div>
         <div id="progress-consent" hidden>
-          <p>Connect to share completed weeks and new quiz scores with their dates. A new dashboard also includes weeks already saved in this browser. You can stop sharing from this browser at any time.</p>
+          <p>Connect to share completed weeks. A new dashboard also includes weeks already saved in this browser.</p>
           <button class="button" type="button" id="connect-learner">Connect and share progress</button>
         </div>
         <div id="progress-connected" hidden>
-          <p>This browser is sharing your completed weeks and new quiz scores.</p>
+          <p>This browser is sharing your completed weeks.</p>
           <button class="secondary" type="button" id="disconnect-learner">Stop sharing from this browser</button>
         </div>
         <div id="progress-dashboard" hidden>
@@ -105,6 +171,7 @@
         <div id="progress-retry" hidden><button class="secondary" type="button" id="retry-progress">Retry sync</button></div>
         <p id="progress-status" role="status"></p>
       </div>
+      </details>
     </section>
     <noscript><p>Enable JavaScript to open the lessons and take the quiz.</p></noscript>
   </main>

@@ -14,10 +14,12 @@
   const connectButton = byId('connect-learner');
   const refreshButton = byId('refresh-dashboard');
   const stateKey = 'ilovechinese-learner';
+  const dashboardKey = 'ilovechinese-dashboard';
   const validToken = token => typeof token === 'string' && /^[a-f0-9]{64}$/.test(token);
   const hash = new URLSearchParams(location.hash.slice(1));
   const learnerLink = hash.get('learn');
   let viewer = hash.get('view');
+  let savedDashboard = null;
   let learner = null;
   let syncing = false;
   let endpoint = 'api/progress';
@@ -29,6 +31,12 @@
     }
   } catch {
     // Sharing can still work for the duration of an open page.
+  }
+  try {
+    const saved = JSON.parse(localStorage.getItem(dashboardKey));
+    if (validToken(saved?.viewer)) savedDashboard = saved;
+  } catch {
+    // A dashboard URL can still be bookmarked when storage is unavailable.
   }
 
   function saveLearner() {
@@ -73,11 +81,38 @@
     return url.href;
   }
 
+  function rememberDashboard(token, invitation) {
+    savedDashboard = { viewer: token, learner: invitation };
+    try {
+      localStorage.setItem(dashboardKey, JSON.stringify(savedDashboard));
+    } catch {
+      // Keep the links visible even when storage is unavailable.
+    }
+  }
+
+  function showSavedDashboard() {
+    if (!savedDashboard) return;
+    const open = byId('open-saved-dashboard');
+    open.href = shareUrl('view', savedDashboard.viewer);
+    open.hidden = false;
+    createButton.hidden = true;
+    byId('progress-setup-text').textContent = 'Open your dashboard to see completed weeks and recent quiz scores.';
+    open.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      viewer = savedDashboard.viewer;
+      history.replaceState(null, '', open.href);
+      showDashboard();
+      byId('dashboard-link').focus();
+    });
+  }
+
   function eventKey() {
     return Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
   }
 
   function applyLearnerWeeks() {
+    if (window.accountProgress?.signedIn()) return;
     const weeks = new Set(learner.weeks);
     for (const event of learner.pending) {
       if (event.type === 'week') {
@@ -115,6 +150,9 @@
   }
 
   window.progressSharing = {
+    previousLink(role) {
+      return role === 'learner' ? (validToken(learnerLink) ? learnerLink : learner?.token) : (validToken(viewer) ? viewer : savedDashboard?.viewer);
+    },
     record(event) {
       if (!learner || validToken(viewer)) return false;
       learner.pending.push({...event, key: eventKey()});
@@ -151,6 +189,7 @@
     try {
       const data = await request(viewer);
       if (data.role !== 'viewer') throw new Error('Open the dashboard link to view shared progress.');
+      if (savedDashboard?.viewer !== viewer) rememberDashboard(viewer);
       byId('dashboard-summary').textContent = `${data.weeks.length} of ${course.length} weeks practiced`;
       byId('dashboard-activity').textContent = data.lastActivity ? `Last update ${formatDate(data.lastActivity)}` : 'Waiting for the first shared practice or quiz result.';
       fillList('dashboard-weeks', data.weeks.map(week => `Week ${week + 1} · ${course[week][0]}`), 'No completed weeks yet');
@@ -169,7 +208,15 @@
   function showDashboard() {
     setup.hidden = true;
     dashboard.hidden = false;
-    byId('progress-nav').href = shareUrl('view', viewer);
+    const url = shareUrl('view', viewer);
+    byId('dashboard-link').value = url;
+    byId('progress-nav').href = url;
+    const invitation = savedDashboard?.viewer === viewer ? savedDashboard.learner : null;
+    if (validToken(invitation)) {
+      byId('learner-link').value = shareUrl('learn', invitation);
+      byId('progress-learner-link').hidden = false;
+    }
+    links.hidden = false;
     void refreshDashboard();
     setInterval(() => { if (!document.hidden) void refreshDashboard(); }, 120_000);
   }
@@ -180,10 +227,8 @@
     try {
       const data = await request(null, {type: 'create'});
       viewer = data.viewer;
-      byId('learner-link').value = shareUrl('learn', data.learner);
-      byId('dashboard-link').value = shareUrl('view', viewer);
-      history.replaceState(null, '', byId('dashboard-link').value);
-      links.hidden = false;
+      rememberDashboard(viewer, data.learner);
+      history.replaceState(null, '', shareUrl('view', viewer));
       showDashboard();
       byId('learner-link').focus();
     } catch (error) {
@@ -231,6 +276,9 @@
   refreshButton.addEventListener('click', refreshDashboard);
   window.addEventListener('online', sync);
   for (const id of ['learner-link', 'dashboard-link']) byId(id).addEventListener('focus', event => event.target.select());
+  showSavedDashboard();
+  const legacy = byId('legacy-progress');
+  if (legacy && (validToken(viewer) || validToken(learnerLink))) legacy.open = true;
 
   if (validToken(viewer)) {
     showDashboard();
