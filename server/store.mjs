@@ -54,7 +54,45 @@ export async function updateJson(path, change) {
 }
 
 export function initialPair() {
-  return { weeks: [], lastActivity: null, eventKeys: [], accounts: {}, voices: [] };
+  return { accounts: {}, learners: {}, invites: {} };
+}
+
+export function learnerRecords(pair) {
+  if (pair?.learners) return pair.learners;
+  if (!pair?.accounts?.learner) return {};
+  return {
+    [pair.accounts.learner]: {
+      name: pair.learnerName || 'Learner',
+      weeks: pair.weeks || [],
+      lastActivity: pair.lastActivity || null,
+      eventKeys: pair.eventKeys || [],
+      voices: (pair.voices || []).map(voice => ({ ...voice, legacyStorage: true })),
+    },
+  };
+}
+
+export function editableLearners(pair) {
+  if (!pair.learners) {
+    pair.learners = learnerRecords(pair);
+    delete pair.accounts.learner;
+    for (const field of ['learnerName', 'weeks', 'lastActivity', 'eventKeys', 'voices']) delete pair[field];
+  }
+  return pair.learners;
+}
+
+export function learnerForAccount(pair, account, requestedId) {
+  const learners = learnerRecords(pair);
+  const ids = Object.keys(learners);
+  if (account.role === 'learner' && requestedId && requestedId !== account.id) return null;
+  const id = account.role === 'learner' ? account.id : (requestedId || (ids.length === 1 ? ids[0] : null));
+  return isToken(id) && Object.hasOwn(learners, id) ? { id, progress: learners[id] } : null;
+}
+
+export function liveInvitations(pair) {
+  const now = Date.now();
+  const invites = Object.fromEntries(Object.entries(pair.invites || {}).filter(([, expiry]) => expiry > now));
+  if (pair.inviteHash && pair.inviteUntil > now) invites[pair.inviteHash] = pair.inviteUntil;
+  return invites;
 }
 
 export function checkOrigin(request) {

@@ -1,7 +1,7 @@
 import { scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { del } from '@vercel/blob';
-import { hash, initialPair, isToken, pairPath, putJson, randomId, readJson, RequestError, sameHash, updateJson, workspaceVersion } from './store.mjs';
+import { editableLearners, hash, initialPair, isToken, learnerForAccount, liveInvitations, pairPath, putJson, randomId, readJson, RequestError, sameHash, updateJson, workspaceVersion } from './store.mjs';
 
 const derivePassword = promisify(scrypt);
 const cookieName = 'ilovechinese_session_v2';
@@ -51,13 +51,17 @@ export async function closeSession(request) {
   return cookie(request, '', 0);
 }
 
+function isMember(pair, account) {
+  return account.role === 'viewer' ? pair?.accounts?.viewer === account.id : Boolean(learnerForAccount(pair, account));
+}
+
 export async function requireAccount(request, role) {
   const token = sessionToken(request);
   const session = token && (await readJson(sessionPath(token)))?.state;
   if (!session || session.until <= Date.now()) throw new RequestError(401, 'Sign in to your account first.');
   if (role && session.role !== role) throw new RequestError(403, 'This action requires a different account role.');
   const pair = (await readJson(pairPath(session.pairId)))?.state;
-  if (pair?.accounts?.[session.role] !== session.id) throw new RequestError(401, 'This account is no longer connected.');
+  if (!isMember(pair, session)) throw new RequestError(401, 'This account is no longer connected.');
   return { account: session, pair };
 }
 
@@ -89,16 +93,15 @@ export async function signIn(input) {
   const state = (await readJson(accountPath(id)))?.state;
   const account = await authenticate(id, state, input.password);
   const pair = (await readJson(pairPath(account.pairId)))?.state;
-  if (pair?.accounts?.[account.role] !== id) throw new RequestError(409, 'Finish creating this account with the original registration details.');
+  if (!isMember(pair, account)) throw new RequestError(409, 'Finish creating this account with the original registration details.');
   return { account, pair };
 }
 
-function mayJoin(pair, id, token) {
-  if (pair.accounts?.learner === id) return;
-  if (!pair.accounts?.viewer || pair.inviteUntil <= Date.now() || !sameHash(hash(token), pair.inviteHash)) {
+function mayJoin(pair, id, invitationHash) {
+  if (learnerForAccount(pair, { role: 'learner', id })) return;
+  if (!pair.accounts?.viewer || !Object.hasOwn(liveInvitations(pair), invitationHash)) {
     throw new RequestError(403, 'This invitation is invalid or expired. Ask the reviewer for a new one.');
   }
-  if (pair.accounts.learner) throw new RequestError(409, 'An account is already linked. Sign in with that username.');
 }
 
 async function checkReviewerSetup(setup) {
@@ -125,6 +128,7 @@ export async function register(input) {
     throw new RequestError(403, 'Open a valid invitation from the reviewer to create a learner account.');
   }
   const id = hash(login);
+  const invitationHash = role === 'learner' ? hash(token) : null;
   const path = accountPath(id);
   const existing = (await readJson(path))?.state;
   const pairId = reviewerPairId;
@@ -133,7 +137,7 @@ export async function register(input) {
   if (role === 'learner') {
     const pair = (await readJson(pairPath(pairId)))?.state;
     if (!pair) throw new RequestError(403, 'This invitation is invalid or expired.');
-    mayJoin(pair, id, token);
+    mayJoin(pair, id, invitationHash);
   }
 
   let account;
@@ -153,10 +157,12 @@ export async function register(input) {
   let pair;
   if (role === 'learner') {
     pair = await updateJson(pairPath(pairId), state => {
-      mayJoin(state, id, token);
-      if (state.accounts.learner === id) return false;
-      state.accounts.learner = id;
-      state.learnerName = account.name;
+      mayJoin(state, id, invitationHash);
+      const learners = editableLearners(state);
+      if (Object.hasOwn(learners, id)) return false;
+      learners[id] = { name: account.name, username: account.username, weeks: [], eventKeys: [], voices: [], lastActivity: null };
+      state.invites = liveInvitations(state);
+      delete state.invites[invitationHash];
       delete state.inviteHash;
       delete state.inviteUntil;
     });

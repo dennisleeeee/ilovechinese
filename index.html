@@ -118,13 +118,17 @@
             <div class="account-actions"><button class="secondary" id="account-refresh" type="button">Refresh</button><button class="secondary" id="account-signout" type="button">Sign out</button></div>
           </div>
           <div id="account-invite-panel" hidden>
-            <p>Invite Anna to create a learner account linked to your dashboard.</p>
+            <p>Create a separate invitation for each learner or test account.</p>
             <button class="secondary" id="account-invite" type="button">Create learner invitation</button>
             <div id="account-invite-field" hidden>
               <label for="account-invite-link">Learner invitation link</label>
               <input id="account-invite-link" readonly>
-              <p class="form-help">Send this link to Anna. It expires in seven days.</p>
+              <p class="form-help">This link can be used once and expires in seven days.</p>
             </div>
+          </div>
+          <div id="account-learner-field" hidden>
+            <label for="account-learner">Learner</label>
+            <select id="account-learner"></select>
           </div>
           <h4 id="account-week-count"></h4>
           <ul id="account-weeks"></ul>

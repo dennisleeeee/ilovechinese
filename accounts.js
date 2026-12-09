@@ -8,6 +8,8 @@
   const password = byId('account-password');
   const status = byId('account-status');
   const signout = byId('account-signout');
+  const learnerSelect = byId('account-learner');
+  const refresh = byId('account-refresh');
   const voiceForm = byId('voice-form');
   const voiceFile = byId('voice-file');
   const voiceStatus = byId('voice-status');
@@ -48,9 +50,10 @@
     return response;
   }
 
-  async function accountRequest(body) {
+  async function accountRequest(body, learner) {
     const options = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {};
-    return (await request('api/account', options)).json();
+    const path = learner ? `api/account?learner=${encodeURIComponent(learner)}` : 'api/account';
+    return (await request(path, options)).json();
   }
 
   function accessMode() {
@@ -83,7 +86,7 @@
     list.replaceChildren(...(values.length ? values : [empty]).map(value => element('li', value)));
   }
 
-  function voiceCard(voice, reviewer) {
+  function voiceCard(voice, reviewer, learner) {
     const card = element('article');
     card.className = 'voice-card';
     card.append(element('h5', `Submitted ${dateFormat.format(new Date(voice.submittedAt))}`));
@@ -100,7 +103,7 @@
     play.addEventListener('click', async () => {
       play.disabled = true;
       try {
-        const response = await request(`api/voice?id=${voice.id}`);
+        const response = await request(`api/voice?id=${voice.id}&learner=${encodeURIComponent(learner)}`);
         const audio = await response.blob();
         if (!card.isConnected) return;
         const url = URL.createObjectURL(audio);
@@ -141,8 +144,8 @@
       event.preventDefault();
       save.disabled = true;
       try {
-        const updated = await accountRequest({ action: 'mark', id: voice.id, score: score.valueAsNumber, feedback: feedback.value });
-        showProfile(updated);
+        const updated = await accountRequest({ action: 'mark', id: voice.id, learner, score: score.valueAsNumber, feedback: feedback.value });
+        if (profile?.learnerId === learner && learnerSelect.value === learner) showProfile(updated);
         status.textContent = 'Mark saved. The learner can see it in Progress.';
       } catch (error) {
         status.textContent = error.message;
@@ -187,15 +190,24 @@
     byId('voice-sign-in').hidden = true;
     voiceForm.hidden = reviewer;
     byId('account-profile').textContent = reviewer ? (data.learnerName ? `${data.learnerName}’s progress` : 'Learner progress') : `${data.name}’s progress`;
-    byId('account-invite-panel').hidden = !reviewer || data.learnerConnected;
+    byId('account-invite-panel').hidden = !reviewer;
+    byId('account-learner-field').hidden = !reviewer || !data.learners.length;
+    if (reviewer) {
+      learnerSelect.replaceChildren(...data.learners.map(learner => {
+        const option = element('option', learner.username ? `${learner.name} (${learner.username})` : learner.name);
+        option.value = learner.id;
+        return option;
+      }));
+      learnerSelect.value = data.learnerId || '';
+    }
     byId('account-week-count').textContent = `${weeks.size} of ${course.length} weeks practiced`;
     fillList(byId('account-weeks'), [...weeks].sort().map(week => `Week ${week + 1} · ${course[week][0]}`), 'No completed weeks yet');
-    const signature = JSON.stringify([data.username, data.voices]);
+    const signature = JSON.stringify([data.username, data.learnerId, data.voices]);
     if (signature !== voiceSignature) {
       voiceSignature = signature;
       clearAudio();
       byId('account-voices').replaceChildren(...(data.voices.length
-        ? data.voices.map(voice => voiceCard(voice, reviewer))
+        ? data.voices.map(voice => voiceCard(voice, reviewer, data.learnerId))
         : [element('p', 'No voice notes submitted yet.')]));
     }
   }
@@ -275,7 +287,7 @@
       url.hash = `join=${data.invitation}`;
       byId('account-invite-link').value = url.href;
       byId('account-invite-field').hidden = false;
-      button.textContent = 'Replace invitation';
+      button.textContent = 'Create another invitation';
       byId('account-invite-link').focus();
       status.textContent = '';
     } catch (error) {
@@ -286,21 +298,25 @@
   });
   byId('account-invite-link').addEventListener('focus', event => event.target.select());
 
-  byId('account-refresh').addEventListener('click', async event => {
-    const button = event.currentTarget;
-    button.disabled = true;
+  async function refreshProgress(learner, announce) {
+    refresh.disabled = true;
+    learnerSelect.disabled = true;
     try {
-      const data = await accountRequest();
+      const data = await accountRequest(undefined, learner);
       if (!profile) return;
       showProfile(data);
-      status.textContent = 'Progress refreshed.';
+      status.textContent = announce ? 'Progress refreshed.' : '';
       await syncWeeks();
     } catch (error) {
+      learnerSelect.value = profile?.learnerId || '';
       status.textContent = error.message;
     } finally {
-      button.disabled = false;
+      refresh.disabled = false;
+      learnerSelect.disabled = false;
     }
-  });
+  }
+  refresh.addEventListener('click', () => refreshProgress(profile?.role === 'viewer' ? profile.learnerId : undefined, true));
+  learnerSelect.addEventListener('change', () => refreshProgress(learnerSelect.value, false));
 
   signout.addEventListener('click', async () => {
     signout.disabled = true;

@@ -93,7 +93,7 @@ h1 { font-size: clamp(3.4rem, 7.4vw, 6.3rem); }
 .sharing-panel { max-width: 48rem; }
 .sharing-panel p { margin: 0 0 .75rem; }
 .sharing-panel label, .sign-in-panel label { display: block; font-weight: 650; }
-.sharing-panel input, .sharing-panel textarea, .sign-in-panel input { width: 100%; margin: .25rem 0 .8rem; padding: .55rem; border: 1px solid var(--line); border-radius: .45rem; background: var(--paper); color: var(--ink); font: inherit; }
+.sharing-panel input, .sharing-panel select, .sharing-panel textarea, .sign-in-panel input { width: 100%; margin: .25rem 0 .8rem; padding: .55rem; border: 1px solid var(--line); border-radius: .45rem; background: var(--paper); color: var(--ink); font: inherit; }
 .account-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 #account-intro { margin: .45rem 0 .9rem; }
 #account-dashboard h4 { margin: .85rem 0 .35rem; }

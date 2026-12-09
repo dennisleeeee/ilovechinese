@@ -1,9 +1,9 @@
 import { get, head, put } from '@vercel/blob';
 import { requireAccount } from '../server/accounts.mjs';
-import { checkOrigin, errorResponse, headers, isKey, json, pairPath, RequestError, updateJson, workspaceVersion } from '../server/store.mjs';
+import { checkOrigin, editableLearners, errorResponse, headers, isKey, json, learnerForAccount, pairPath, RequestError, updateJson, workspaceVersion } from '../server/store.mjs';
 
 const maxBytes = 4 * 1024 * 1024;
-const voicePath = (pairId, id) => `voices/${workspaceVersion}/${pairId}/${id}`;
+const voicePath = (pairId, learnerId, id) => `voices/${workspaceVersion}/${pairId}/${learnerId ? `${learnerId}/` : ''}${id}`;
 
 function audioType(buffer) {
   const start = buffer.toString('ascii', 0, 4);
@@ -19,10 +19,12 @@ function audioType(buffer) {
 export async function GET(request) {
   try {
     const { account, pair } = await requireAccount(request);
-    const id = new URL(request.url).searchParams.get('id');
-    const voice = isKey(id) && pair.voices?.find(voice => voice.id === id);
+    const params = new URL(request.url).searchParams;
+    const id = params.get('id');
+    const selected = learnerForAccount(pair, account, params.get('learner'));
+    const voice = isKey(id) && selected?.progress.voices.find(voice => voice.id === id);
     if (!voice) throw new RequestError(404, 'This voice note could not be found.');
-    const result = await get(voicePath(account.pairId, id), { access: 'private' });
+    const result = await get(voicePath(account.pairId, voice.legacyStorage ? null : selected.id, id), { access: 'private' });
     if (!result?.stream) throw new RequestError(404, 'This voice note could not be found.');
     return new Response(result.stream, { headers: { ...headers, 'Content-Type': voice.contentType, 'Content-Length': String(voice.size) } });
   } catch (error) {
@@ -36,14 +38,15 @@ export async function POST(request) {
     const { account, pair } = await requireAccount(request, 'learner');
     const id = new URL(request.url).searchParams.get('id');
     if (!isKey(id)) throw new RequestError(400, 'This voice submission was invalid.');
-    if (pair.voices?.some(voice => voice.id === id)) return json(200, { id });
+    const { progress } = learnerForAccount(pair, account);
+    if (progress.voices.some(voice => voice.id === id)) return json(200, { id });
     if (Number(request.headers.get('Content-Length')) > maxBytes) throw new RequestError(413, 'Choose a voice note up to 4 MB.');
     const buffer = Buffer.from(await request.arrayBuffer());
     if (buffer.length > maxBytes) throw new RequestError(413, 'Choose a voice note up to 4 MB.');
     const contentType = buffer.length >= 16 && audioType(buffer);
     if (!contentType) throw new RequestError(415, 'Choose an MP3, M4A, WAV, WebM, Ogg, or AAC audio file.');
 
-    const path = voicePath(account.pairId, id);
+    const path = voicePath(account.pairId, account.id, id);
     let voice = { id, contentType, size: buffer.length, submittedAt: new Date().toISOString() };
     try {
       await put(path, buffer, { access: 'private', contentType });
@@ -53,9 +56,10 @@ export async function POST(request) {
       voice = { ...voice, submittedAt: previous.uploadedAt.toISOString() };
     }
     await updateJson(pairPath(account.pairId), state => {
-      if (state.voices?.some(voice => voice.id === id)) return false;
-      state.voices = [voice, ...(state.voices || [])];
-      state.lastActivity = new Date().toISOString();
+      const learner = editableLearners(state)[account.id];
+      if (learner.voices.some(voice => voice.id === id)) return false;
+      learner.voices.unshift(voice);
+      learner.lastActivity = new Date().toISOString();
     });
     return json(201, { id });
   } catch (error) {
