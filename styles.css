@@ -78,14 +78,10 @@ h1 { font-size: clamp(3.4rem, 7.4vw, 6.3rem); }
 .lesson-footer { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-top: 1rem; }
 .lesson-quote { margin: 1rem 0 0; padding: .65rem .85rem; border-left: .2rem solid var(--green); border-radius: .25rem; background: var(--sage); font-family: Georgia, 'Times New Roman', serif; font-style: italic; }
 .lesson-quote:empty { margin: 0; padding: 0; border: 0; }
-.practice-sidebar { display: grid; gap: 1rem; }
 .tones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin-top: .85rem; }
 .tone { display: grid; text-align: left; padding: .55rem .65rem; background: var(--sage); border: 1px solid transparent; border-radius: .5rem; }
 .tone:hover { border-color: #719174; }
 .tone span:last-child { color: var(--muted); font-size: .875rem; }
-.routine { background: #f5ecde; border-color: #e7d9c8; }
-.routine ul { padding-left: 1.2rem; margin: .55rem 0 0; }
-.routine li + li { margin-top: .27rem; }
 .speech-status { color: var(--muted); margin: .5rem 0 0; }
 .speech-status:empty { margin: 0; }
 .quiz { max-width: 48rem; }
