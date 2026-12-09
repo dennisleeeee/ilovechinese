@@ -14,6 +14,8 @@
   const voiceForm = byId('voice-form');
   const voiceFile = byId('voice-file');
   const voiceStatus = byId('voice-status');
+  const voicePreview = byId('voice-preview');
+  const previewPlayer = byId('voice-preview-player');
   const fragment = new URLSearchParams(location.hash.slice(1));
   const isToken = token => typeof token === 'string' && /^[a-f0-9]{64}$/.test(token);
   const reviewerSetup = fragment.get('setup');
@@ -28,6 +30,7 @@
   let pendingWeeks = [];
   let voiceKey;
   let voiceSignature;
+  let previewUrl;
 
   function element(tag, message) {
     const node = document.createElement(tag);
@@ -94,13 +97,14 @@
     card.append(element('h5', `Lesson ${week + 1} · Submitted ${dateFormat.format(new Date(voice.submittedAt))}`));
     card.append(element('p', Number.isInteger(voice.score) ? `Score ${voice.score}/5` : 'Awaiting marking'));
     if (voice.feedback) card.append(element('p', voice.feedback));
-    if (!reviewer) return card;
-
-    const questions = element('details');
-    const prompts = element('ol');
-    prompts.className = 'speaking-prompts';
-    showQuizPrompts(prompts, week);
-    questions.append(element('summary', `Lesson ${week + 1} quiz questions`), prompts);
+    if (reviewer) {
+      const questions = element('details');
+      const prompts = element('ol');
+      prompts.className = 'speaking-prompts';
+      showQuizPrompts(prompts, week);
+      questions.append(element('summary', `Lesson ${week + 1} quiz questions`), prompts);
+      card.append(questions);
+    }
 
     const play = element('button', 'Load voice note');
     play.className = 'secondary';
@@ -108,6 +112,7 @@
     const player = element('audio');
     player.controls = true;
     player.hidden = true;
+    player.setAttribute('aria-label', `Lesson ${week + 1} voice note`);
     play.addEventListener('click', async () => {
       play.disabled = true;
       try {
@@ -119,6 +124,7 @@
         player.src = url;
         player.hidden = false;
         play.hidden = true;
+        player.focus();
         status.textContent = '';
       } catch (error) {
         status.textContent = error.message;
@@ -126,6 +132,8 @@
         play.disabled = false;
       }
     });
+    card.append(play, player);
+    if (!reviewer) return card;
 
     const mark = element('form');
     mark.className = 'mark-form';
@@ -161,7 +169,7 @@
         save.disabled = false;
       }
     });
-    card.append(questions, play, player, mark);
+    card.append(mark);
     return card;
   }
 
@@ -338,7 +346,26 @@
     }
   });
 
-  voiceFile.addEventListener('change', () => { voiceKey = undefined; voiceStatus.textContent = ''; });
+  function previewVoiceNote(file) {
+    if (previewUrl) {
+      previewPlayer.removeAttribute('src');
+      previewPlayer.load();
+      URL.revokeObjectURL(previewUrl);
+      previewUrl = undefined;
+    }
+    voicePreview.hidden = !file;
+    if (file) {
+      previewUrl = URL.createObjectURL(file);
+      previewPlayer.src = previewUrl;
+    }
+  }
+
+  voiceFile.addEventListener('change', () => {
+    voiceKey = undefined;
+    voiceStatus.textContent = '';
+    previewVoiceNote(voiceFile.files[0]);
+  });
+  voiceForm.addEventListener('reset', () => previewVoiceNote());
   document.addEventListener('quizweekchange', () => {
     if (voiceFile.disabled) return;
     const hadFile = voiceFile.files.length > 0;

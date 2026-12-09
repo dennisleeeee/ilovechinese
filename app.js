@@ -31,13 +31,6 @@ const couple = [
   ['我爱你', 'wǒ ài nǐ', 'I love you'],
 ];
 
-const tones = [
-  ['妈', 'mā', 'Mother · high and level'],
-  ['麻', 'má', 'Hemp · rising'],
-  ['马', 'mǎ', 'Horse · dipping'],
-  ['骂', 'mà', 'Scold · falling'],
-];
-
 const course = [
   ['Greetings and everyday expressions', [
     ['Basic greetings', greetings],
@@ -320,13 +313,6 @@ lesson.addEventListener('click', (event) => {
     lesson.querySelector('#lesson-quote').textContent = value ? `“${completionQuotes[currentWeek]}”` : '';
   }
 });
-
-document.querySelector('#tones').innerHTML = tones.map(([hanzi, pinyin, meaning]) => `
-  <button class="tone" type="button" data-say="${hanzi}">
-    <strong class="pinyin" lang="zh-Latn">${pinyin}</strong>
-    <span>${meaning}</span>
-  </button>
-`).join('');
 
 function listenToMandarin(event) {
   const button = event.target.closest('[data-say]');

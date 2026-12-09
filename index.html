@@ -70,14 +70,7 @@
 
     <section class="section" id="practice" aria-labelledby="practice-title">
       <div class="section-heading"><div><h2 id="practice-title" tabindex="-1">Practice together</h2><p>Read the pinyin, listen if your device supports Mandarin speech, then say it out loud.</p></div></div>
-      <div class="practice-layout">
-        <article class="panel lesson" id="lesson"></article>
-        <aside class="panel tone-panel" aria-labelledby="tones-title">
-          <h3 id="tones-title">The four tones</h3>
-          <p>Listen to how the pitch changes the meaning of <em>ma</em>.</p>
-          <div class="tones" id="tones"></div>
-        </aside>
-      </div>
+      <article class="panel lesson" id="lesson"></article>
       <p class="speech-status" role="status" data-speech-status></p>
     </section>
 
@@ -97,6 +90,10 @@
           <label for="voice-file">Voice note</label>
           <input type="file" id="voice-file" accept="audio/*,.m4a,.mp3,.wav,.webm,.ogg,.aac" required>
           <p class="form-help">Choose an audio file up to 4 MB.</p>
+          <div class="voice-preview" id="voice-preview" hidden>
+            <p id="voice-preview-label">Preview your voice note</p>
+            <audio id="voice-preview-player" controls preload="metadata" aria-labelledby="voice-preview-label"></audio>
+          </div>
           <button class="button" type="submit">Submit voice note</button>
         </form>
         <p id="voice-status" class="form-status" role="status"></p>
