@@ -12,14 +12,15 @@
   const voiceFile = byId('voice-file');
   const voiceStatus = byId('voice-status');
   const fragment = new URLSearchParams(location.hash.slice(1));
-  const learnerInvite = fragment.get('join') || fragment.get('learn');
-  const savedLearnerLink = window.progressSharing?.previousLink('learner');
-  const savedReviewerLink = window.progressSharing?.previousLink('viewer');
-  const learnerRole = Boolean(learnerInvite || (savedLearnerLink && !savedReviewerLink));
+  const isToken = token => typeof token === 'string' && /^[a-f0-9]{64}$/.test(token);
+  const reviewerSetup = fragment.get('setup');
+  const learnerInvite = fragment.get('join');
+  const learnerRole = !isToken(reviewerSetup) && isToken(learnerInvite);
+  const registrationAllowed = learnerRole || isToken(reviewerSetup);
   const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
   const audioUrls = new Set();
   let profile = null;
-  let registerMode = Boolean(learnerInvite);
+  let registerMode = registrationAllowed;
   let sendingWeeks = false;
   let pendingWeeks = [];
   let voiceKey;
@@ -58,7 +59,7 @@
     byId('account-title').textContent = registerMode ? create : 'Sign in';
     byId('account-intro').textContent = registerMode
       ? (learnerRole ? 'Connect to share completed weeks and voice notes with your reviewer.' : 'Create an account to track practice and mark speaking quizzes.')
-      : 'Sign in to see practice progress and speaking quiz marks.';
+      : 'Sign in to ilovechinese.';
     byId('account-name-field').hidden = !registerMode;
     byId('account-name').disabled = !registerMode;
     byId('account-name').required = registerMode;
@@ -66,11 +67,12 @@
     password.autocomplete = registerMode ? 'new-password' : 'current-password';
     password.minLength = registerMode ? 12 : 0;
     submit.textContent = registerMode ? create : 'Sign in';
+    toggle.hidden = !registrationAllowed;
     toggle.textContent = registerMode ? 'Back to sign in' : create;
   }
 
   function pendingKey(username) {
-    return `ilovechinese-pending-weeks:${username}`;
+    return `ilovechinese-v2-pending-weeks:${username}`;
   }
 
   function persistPending() {
@@ -167,7 +169,6 @@
         const saved = JSON.parse(localStorage.getItem(pendingKey(data.username)));
         if (Array.isArray(saved)) pendingWeeks = saved;
       } catch { /* Start with an empty queue if storage is unavailable. */ }
-      if (reviewer) replaceCompletedWeeks(localWeeks());
     }
     const weeks = new Set(data.weeks);
     if (!reviewer) {
@@ -177,19 +178,18 @@
       }
       replaceCompletedWeeks(weeks);
     }
-    byId('week-complete').hidden = reviewer;
-    byId('account-access').hidden = true;
-    byId('account-dashboard').hidden = false;
-    byId('legacy-progress').hidden = true;
-    byId('progress-nav').href = '#progress';
+    byId('sign-in').hidden = true;
+    byId('learner-nav').hidden = reviewer;
+    byId('learner-course').hidden = reviewer;
+    byId('progress').hidden = false;
+    byId('progress-title').textContent = reviewer ? 'Reviewer dashboard' : 'Progress';
+    byId('account-dashboard').append(status);
     byId('voice-sign-in').hidden = true;
     voiceForm.hidden = reviewer;
-    byId('account-profile').textContent = reviewer ? (data.learnerName ? `${data.learnerName}’s progress` : 'Reviewer dashboard') : `${data.name}’s progress`;
+    byId('account-profile').textContent = reviewer ? (data.learnerName ? `${data.learnerName}’s progress` : 'Learner progress') : `${data.name}’s progress`;
     byId('account-invite-panel').hidden = !reviewer || data.learnerConnected;
     byId('account-week-count').textContent = `${weeks.size} of ${course.length} weeks practiced`;
     fillList(byId('account-weeks'), [...weeks].sort().map(week => `Week ${week + 1} · ${course[week][0]}`), 'No completed weeks yet');
-    byId('account-older-scores').hidden = !data.quizzes.length;
-    fillList(byId('account-quiz-history'), data.quizzes.map(quiz => `${quiz.score}/5 · ${dateFormat.format(new Date(quiz.date))}`), 'No earlier scores');
     const signature = JSON.stringify([data.username, data.voices]);
     if (signature !== voiceSignature) {
       voiceSignature = signature;
@@ -221,8 +221,6 @@
   }
 
   window.accountProgress = {
-    signedIn: () => Boolean(profile),
-    isReviewer: () => profile?.role === 'viewer',
     record(update) {
       if (profile?.role !== 'learner') return false;
       pendingWeeks.push({ ...update, key: key() });
@@ -248,13 +246,17 @@
       const data = await accountRequest(registerMode ? {
         ...credentials, action: 'register', name: byId('account-name').value,
         role: learnerRole ? 'learner' : 'viewer',
-        invitation: learnerRole ? learnerInvite || savedLearnerLink : savedReviewerLink,
-        localWeeks: learnerRole ? localWeeks() : undefined,
+        invitation: learnerRole ? learnerInvite : undefined,
+        setup: learnerRole ? undefined : reviewerSetup,
       } : { ...credentials, action: 'login' });
       form.reset();
-      history.replaceState(null, '', '#progress');
+      history.replaceState(null, '', location.pathname + location.search);
       showProfile(data);
-      byId('account-refresh').focus();
+      if (data.role === 'viewer') byId('account-refresh').focus();
+      else {
+        byId('main').scrollIntoView();
+        byId('hero-title').focus({ preventScroll: true });
+      }
       void syncWeeks();
     } catch (error) {
       status.textContent = error.message;
@@ -341,7 +343,6 @@
   });
 
   accessMode();
-  if (learnerInvite) byId('progress').scrollIntoView();
   if (location.protocol !== 'file:') {
     void accountRequest().then(data => {
       showProfile(data);

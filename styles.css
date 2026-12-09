@@ -47,6 +47,9 @@ h1 { font-size: clamp(3.4rem, 7.4vw, 6.3rem); }
 .hero-button { color: var(--ink); background: var(--orange); }
 .hero-button:hover { background: #ffcea7; }
 .section { margin-top: clamp(2.6rem, 6vw, 4.6rem); }
+.sign-in-page { display: grid; place-items: center; min-height: min(34rem, calc(100svh - 10rem)); padding-block: 2rem; }
+.sign-in-panel { width: min(100%, 27rem); }
+.sign-in-panel h1 { font-size: clamp(2.25rem, 7vw, 3.5rem); }
 .section-heading { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: .7rem 1rem; margin-bottom: 1.2rem; }
 .section-heading h2 { font-size: clamp(2.25rem, 5vw, 3.5rem); }
 .section-heading p, .tone-panel > p { margin: .45rem 0 0; color: var(--muted); }
@@ -89,11 +92,10 @@ h1 { font-size: clamp(3.4rem, 7.4vw, 6.3rem); }
 .form-status:empty { margin: 0; }
 .sharing-panel { max-width: 48rem; }
 .sharing-panel p { margin: 0 0 .75rem; }
-.sharing-panel label { display: block; font-weight: 650; }
-.sharing-panel input, .sharing-panel textarea { width: 100%; margin: .25rem 0 .8rem; padding: .55rem; border: 1px solid var(--line); border-radius: .45rem; background: var(--paper); color: var(--ink); font: inherit; }
+.sharing-panel label, .sign-in-panel label { display: block; font-weight: 650; }
+.sharing-panel input, .sharing-panel textarea, .sign-in-panel input { width: 100%; margin: .25rem 0 .8rem; padding: .55rem; border: 1px solid var(--line); border-radius: .45rem; background: var(--paper); color: var(--ink); font: inherit; }
 .account-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
-#account-access { max-width: 27rem; }
-#account-intro { margin-top: .35rem; }
+#account-intro { margin: .45rem 0 .9rem; }
 #account-dashboard h4 { margin: .85rem 0 .35rem; }
 #account-dashboard ul { padding-left: 1.25rem; margin: 0 0 1rem; }
 #account-invite-panel { padding: .9rem; margin: .85rem 0; background: var(--sage); border-radius: .6rem; }
@@ -104,15 +106,7 @@ h1 { font-size: clamp(3.4rem, 7.4vw, 6.3rem); }
 .voice-card audio { width: 100%; }
 .mark-form { margin-top: .8rem; }
 .mark-form input { display: block; width: 6.5rem; }
-.legacy-progress { margin-top: 1rem; }
-.legacy-progress > summary { cursor: pointer; color: var(--muted); }
-.legacy-progress > .sharing-panel { margin-top: .6rem; }
 .dashboard-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .75rem; }
-.dashboard-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; }
-.dashboard-columns h4 { margin: 0; }
-.dashboard-columns ul { padding-left: 1.15rem; margin: .3rem 0 0; }
-#progress-status { color: var(--muted); margin: .65rem 0 0; }
-#progress-status:empty { margin: 0; }
 .site-footer { border-top: 1px solid var(--line); color: var(--muted); padding-block: 1.15rem; margin-top: 3.75rem; }
 
 @media (max-width: 48rem) {

@@ -1,14 +1,16 @@
 import { scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { del } from '@vercel/blob';
-import { hash, initialPair, isToken, pairPath, putJson, randomId, readJson, RequestError, sameHash, updateJson } from './store.mjs';
+import { hash, initialPair, isToken, pairPath, putJson, randomId, readJson, RequestError, sameHash, updateJson, workspaceVersion } from './store.mjs';
 
 const derivePassword = promisify(scrypt);
-const cookieName = 'ilovechinese_session';
+const cookieName = 'ilovechinese_session_v2';
+const cookiePattern = new RegExp(`(?:^|;\\s*)${cookieName}=([a-f0-9]{64})(?:;|$)`);
 const sessionDays = 14;
 const cooldown = 15 * 60 * 1000;
-const accountPath = id => `auth/v1/accounts/${id}.json`;
-const sessionPath = token => `auth/v1/sessions/${hash(token)}.json`;
+const reviewerPairId = hash(`ilovechinese reviewer workspace ${workspaceVersion}`).slice(0, 32);
+const accountPath = id => `auth/${workspaceVersion}/accounts/${id}.json`;
+const sessionPath = token => `auth/${workspaceVersion}/sessions/${hash(token)}.json`;
 
 function username(value) {
   return typeof value === 'string' ? value.trim().toLowerCase() : '';
@@ -28,7 +30,7 @@ function validPassword(password) {
 }
 
 function sessionToken(request) {
-  return request.headers.get('Cookie')?.match(/(?:^|;\s*)ilovechinese_session=([a-f0-9]{64})(?:;|$)/)?.[1];
+  return request.headers.get('Cookie')?.match(cookiePattern)?.[1];
 }
 
 function cookie(request, token, age) {
@@ -91,13 +93,21 @@ export async function signIn(input) {
   return { account, pair };
 }
 
-function mayClaim(pair, role, id, token) {
-  if (pair.accounts?.[role] === id) return;
-  const supplied = hash(token);
-  const legacy = sameHash(supplied, pair[role === 'viewer' ? 'viewerHash' : 'learnerHash']);
-  const invited = role === 'learner' && pair.inviteUntil > Date.now() && sameHash(supplied, pair.inviteHash);
-  if (!legacy && !invited) throw new RequestError(403, 'This invitation is invalid or expired. Ask the reviewer for a new one.');
-  if (pair.accounts?.[role]) throw new RequestError(409, 'An account is already linked. Sign in with that username.');
+function mayJoin(pair, id, token) {
+  if (pair.accounts?.learner === id) return;
+  if (!pair.accounts?.viewer || pair.inviteUntil <= Date.now() || !sameHash(hash(token), pair.inviteHash)) {
+    throw new RequestError(403, 'This invitation is invalid or expired. Ask the reviewer for a new one.');
+  }
+  if (pair.accounts.learner) throw new RequestError(409, 'An account is already linked. Sign in with that username.');
+}
+
+async function checkReviewerSetup(setup) {
+  if (!isToken(setup) || !sameHash(hash(setup), process.env.ILOVECHINESE_REVIEWER_SETUP_SHA256)) {
+    throw new RequestError(403, 'Open your private reviewer setup link to create the reviewer account.');
+  }
+  if (await readJson(pairPath(reviewerPairId))) {
+    throw new RequestError(409, 'The reviewer account has already been created. Sign in instead.');
+  }
 }
 
 export async function register(input) {
@@ -110,17 +120,20 @@ export async function register(input) {
   if (!validPassword(password) || password.length < 12) throw new RequestError(400, 'Use a password of at least 12 characters.');
 
   const token = input.invitation || '';
-  if ((token || role === 'learner') && !isToken(token)) throw new RequestError(400, 'Open a valid invitation to connect this account.');
+  if (role === 'viewer') await checkReviewerSetup(input.setup);
+  else if (!isToken(token) || token.slice(0, 32) !== reviewerPairId) {
+    throw new RequestError(403, 'Open a valid invitation from the reviewer to create a learner account.');
+  }
   const id = hash(login);
   const path = accountPath(id);
   const existing = (await readJson(path))?.state;
-  const pairId = token ? token.slice(0, 32) : existing?.pairId || randomId();
+  const pairId = reviewerPairId;
   if (existing && (existing.pairId !== pairId || existing.role !== role)) throw new RequestError(409, 'That username is already in use.');
 
-  if (token) {
+  if (role === 'learner') {
     const pair = (await readJson(pairPath(pairId)))?.state;
     if (!pair) throw new RequestError(403, 'This invitation is invalid or expired.');
-    mayClaim(pair, role, id, token);
+    mayJoin(pair, id, token);
   }
 
   let account;
@@ -138,29 +151,22 @@ export async function register(input) {
   }
 
   let pair;
-  if (token) {
+  if (role === 'learner') {
     pair = await updateJson(pairPath(pairId), state => {
-      mayClaim(state, role, id, token);
-      if (state.accounts?.[role] === id) return false;
-      state.accounts = { ...state.accounts, [role]: id };
-      if (role === 'learner') {
-        state.learnerName = account.name;
-        delete state.inviteHash;
-        delete state.inviteUntil;
-        if (!state.lastActivity && Array.isArray(input.localWeeks)) {
-          state.weeks = [...new Set(input.localWeeks.filter(week => Number.isInteger(week) && week >= 0 && week < 8))].sort();
-          if (state.weeks.length) state.lastActivity = new Date().toISOString();
-        }
-      }
+      mayJoin(state, id, token);
+      if (state.accounts.learner === id) return false;
+      state.accounts.learner = id;
+      state.learnerName = account.name;
+      delete state.inviteHash;
+      delete state.inviteUntil;
     });
   } else {
     pair = { ...initialPair(), accounts: { viewer: id } };
     try {
       await putJson(pairPath(pairId), pair);
     } catch (error) {
-      const saved = (await readJson(pairPath(pairId)))?.state;
-      if (saved?.accounts?.viewer !== id) throw error;
-      pair = saved;
+      if (await readJson(pairPath(pairId))) throw new RequestError(409, 'The reviewer account has already been created. Sign in instead.');
+      throw error;
     }
   }
   return { account, pair };

@@ -1,9 +1,9 @@
 import { get, head, put } from '@vercel/blob';
 import { requireAccount } from '../server/accounts.mjs';
-import { checkOrigin, errorResponse, headers, isKey, json, pairPath, RequestError, updateJson } from '../server/store.mjs';
+import { checkOrigin, errorResponse, headers, isKey, json, pairPath, RequestError, updateJson, workspaceVersion } from '../server/store.mjs';
 
 const maxBytes = 4 * 1024 * 1024;
-const voicePath = (pairId, id) => `voices/v1/${pairId}/${id}`;
+const voicePath = (pairId, id) => `voices/${workspaceVersion}/${pairId}/${id}`;
 
 function audioType(buffer) {
   const start = buffer.toString('ascii', 0, 4);

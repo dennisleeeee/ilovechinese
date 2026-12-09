@@ -5,7 +5,8 @@ export const hash = value => createHash('sha256').update(value).digest('hex');
 export const randomId = (bytes = 16) => randomBytes(bytes).toString('hex');
 export const isKey = value => typeof value === 'string' && /^[a-f0-9]{32}$/.test(value);
 export const isToken = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
-export const pairPath = id => `progress/v1/${id}.json`;
+export const workspaceVersion = 'v2';
+export const pairPath = id => `progress/${workspaceVersion}/${id}.json`;
 
 export function sameHash(actual, expected) {
   return isToken(expected) && timingSafeEqual(Buffer.from(actual, 'hex'), Buffer.from(expected, 'hex'));
@@ -53,7 +54,7 @@ export async function updateJson(path, change) {
 }
 
 export function initialPair() {
-  return { weeks: [], quizzes: [], lastActivity: null, eventKeys: [], accounts: {}, voices: [] };
+  return { weeks: [], lastActivity: null, eventKeys: [], accounts: {}, voices: [] };
 }
 
 export function checkOrigin(request) {

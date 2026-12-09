@@ -8,7 +8,6 @@
   <title>ilovechinese</title>
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
-  <script src="progress.js" defer></script>
   <script src="accounts.js" defer></script>
 </head>
 <body>
@@ -16,16 +15,39 @@
   <header class="site-header">
     <div class="shell header-inner">
       <a class="brand" href="#main"><span class="brand-mark" aria-hidden="true">mā</span> ilovechinese</a>
-      <nav aria-label="Main navigation">
+      <nav id="learner-nav" aria-label="Main navigation" hidden>
         <a href="#roadmap">Roadmap</a><a href="#practice">Practice</a><a href="#quiz">Quiz</a><a href="#progress" id="progress-nav">Progress</a>
       </nav>
     </div>
   </header>
   <main class="shell" id="main">
+    <section class="sign-in-page" id="sign-in" aria-labelledby="account-title">
+      <div class="panel sign-in-panel" id="account-access">
+        <h1 id="account-title">Sign in</h1>
+        <p id="account-intro">Sign in to ilovechinese.</p>
+        <form id="account-form" method="post">
+          <div id="account-name-field" hidden>
+            <label for="account-name">Display name</label>
+            <input id="account-name" autocomplete="name" maxlength="60" disabled>
+          </div>
+          <label for="account-username">Username</label>
+          <input id="account-username" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="40" required>
+          <label for="account-password">Password</label>
+          <input id="account-password" type="password" autocomplete="current-password" maxlength="128" required>
+          <p id="account-password-help" class="form-help" hidden>Use at least 12 characters.</p>
+          <div class="account-actions">
+            <button class="button" id="account-submit" type="submit">Sign in</button>
+            <button class="secondary" id="account-toggle" type="button" hidden>Back to sign in</button>
+          </div>
+        </form>
+        <p id="account-status" class="form-status" role="status"></p>
+      </div>
+    </section>
+    <div id="learner-course" hidden>
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
         <p class="hero-greeting"><span lang="zh-Latn">Nǐ hǎo</span> · Hello</p>
-        <h1 id="hero-title">Let’s speak<br>Mandarin.</h1>
+        <h1 id="hero-title" tabindex="-1">Let’s speak<br>Mandarin.</h1>
         <p>Anna, start with the phrases you can use together every day.</p>
         <a class="button hero-button" href="#practice">Start practicing</a>
       </div>
@@ -86,29 +108,11 @@
         <p id="voice-status" class="form-status" role="status"></p>
       </div>
     </section>
-    <section class="section" id="progress" aria-labelledby="progress-title">
+    </div>
+    <section class="section" id="progress" aria-labelledby="progress-title" hidden>
       <div class="section-heading"><div><h2 id="progress-title">Progress</h2></div></div>
       <div class="panel sharing-panel">
-        <div id="account-access">
-          <h3 id="account-title">Sign in</h3>
-          <p id="account-intro">Sign in to see practice progress and speaking quiz marks.</p>
-          <form id="account-form" method="post">
-            <div id="account-name-field" hidden>
-              <label for="account-name">Display name</label>
-              <input id="account-name" autocomplete="name" maxlength="60" disabled>
-            </div>
-            <label for="account-username">Username</label>
-            <input id="account-username" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="40" required>
-            <label for="account-password">Password</label>
-            <input id="account-password" type="password" autocomplete="current-password" maxlength="128" required>
-            <p id="account-password-help" class="form-help" hidden>Use at least 12 characters.</p>
-            <div class="account-actions">
-              <button class="button" id="account-submit" type="submit">Sign in</button>
-              <button class="secondary" id="account-toggle" type="button">Create reviewer account</button>
-            </div>
-          </form>
-        </div>
-        <div id="account-dashboard" hidden>
+        <div id="account-dashboard">
           <div class="dashboard-heading">
             <h3 id="account-profile"></h3>
             <div class="account-actions"><button class="secondary" id="account-refresh" type="button">Refresh</button><button class="secondary" id="account-signout" type="button">Sign out</button></div>
@@ -126,54 +130,10 @@
           <ul id="account-weeks"></ul>
           <h4>Speaking quiz submissions</h4>
           <div id="account-voices"></div>
-          <div id="account-older-scores" hidden>
-            <h4>Earlier quiz scores</h4>
-            <ul id="account-quiz-history"></ul>
-          </div>
         </div>
-        <p id="account-status" class="form-status" role="status"></p>
       </div>
-      <details class="legacy-progress" id="legacy-progress">
-        <summary>Existing progress links</summary>
-      <div class="panel sharing-panel">
-        <div id="progress-setup">
-          <p id="progress-setup-text">Create a dashboard to see completed weeks, recent quiz scores, and the last update.</p>
-          <a class="button" id="open-saved-dashboard" hidden>Open saved dashboard</a>
-          <button class="button" type="button" id="create-dashboard">Create dashboard</button>
-        </div>
-        <div id="progress-links" hidden>
-          <label for="dashboard-link">Dashboard link</label>
-          <input id="dashboard-link" readonly>
-          <div id="progress-learner-link" hidden>
-            <label for="learner-link">Learner link to send to Anna</label>
-            <input id="learner-link" readonly>
-          </div>
-        </div>
-        <div id="progress-consent" hidden>
-          <p>Connect to share completed weeks. A new dashboard also includes weeks already saved in this browser.</p>
-          <button class="button" type="button" id="connect-learner">Connect and share progress</button>
-        </div>
-        <div id="progress-connected" hidden>
-          <p>This browser is sharing your completed weeks.</p>
-          <button class="secondary" type="button" id="disconnect-learner">Stop sharing from this browser</button>
-        </div>
-        <div id="progress-dashboard" hidden>
-          <div class="dashboard-heading">
-            <h3 id="dashboard-summary">Loading progress…</h3>
-            <button class="secondary" type="button" id="refresh-dashboard">Refresh</button>
-          </div>
-          <p id="dashboard-activity"></p>
-          <div class="dashboard-columns">
-            <div><h4>Completed weeks</h4><ul id="dashboard-weeks"></ul></div>
-            <div><h4>Recent quiz scores</h4><ul id="dashboard-quizzes"></ul></div>
-          </div>
-        </div>
-        <div id="progress-retry" hidden><button class="secondary" type="button" id="retry-progress">Retry sync</button></div>
-        <p id="progress-status" role="status"></p>
-      </div>
-      </details>
     </section>
-    <noscript><p>Enable JavaScript to open the lessons and take the quiz.</p></noscript>
+    <noscript><p>Enable JavaScript to sign in.</p></noscript>
   </main>
   <footer class="site-footer"><div class="shell">ilovechinese</div></footer>
 </body>

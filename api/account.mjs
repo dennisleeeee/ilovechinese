@@ -3,8 +3,8 @@ import { errorResponse, hash, isKey, json, pairPath, randomId, requestJson, Requ
 
 function view(account, pair) {
   const { name, username, role } = account;
-  const { weeks, quizzes, lastActivity, learnerName, accounts, voices } = pair;
-  return { name, username, role, weeks, quizzes, lastActivity, learnerName, learnerConnected: Boolean(accounts?.learner), voices: voices || [] };
+  const { weeks, lastActivity, learnerName, accounts, voices } = pair;
+  return { name, username, role, weeks, lastActivity, learnerName, learnerConnected: Boolean(accounts?.learner), voices: voices || [] };
 }
 
 export async function GET(request) {

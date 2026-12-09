@@ -111,20 +111,7 @@ const course = [
   ]]]],
 ];
 
-const progressKey = 'mandarin-with-anna-progress';
 const completed = new Set();
-function localWeeks() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(progressKey));
-    if (Array.isArray(saved)) {
-      return saved.filter(week => Number.isInteger(week) && week >= 0 && week < course.length);
-    }
-  } catch {
-    // Keep the current session usable if storage is unavailable.
-  }
-  return [];
-}
-for (const week of localWeeks()) completed.add(week);
 
 let currentWeek = 0;
 let currentLesson = 0;
@@ -174,7 +161,7 @@ function renderLesson() {
       `).join('')}
     </ul>
     <div class="lesson-footer">
-      <button class="secondary" type="button" id="week-complete" ${window.accountProgress?.isReviewer() ? 'hidden' : ''}>${isComplete ? 'Undo week completion' : 'Mark week practiced'}</button>
+      <button class="secondary" type="button" id="week-complete">${isComplete ? 'Undo week completion' : 'Mark week practiced'}</button>
     </div>`;
 }
 
@@ -205,13 +192,7 @@ lesson.addEventListener('click', (event) => {
     else completed.add(currentWeek);
     const value = Number(completed.has(currentWeek));
     const update = {type: 'week', week: currentWeek, value};
-    if (!window.accountProgress?.record(update) && !window.progressSharing?.record(update)) {
-      try {
-        localStorage.setItem(progressKey, JSON.stringify([...completed]));
-      } catch {
-        // The progress indicator still works until the page closes.
-      }
-    }
+    window.accountProgress?.record(update);
     updateRoadmap();
     event.target.textContent = completed.has(currentWeek) ? 'Undo week completion' : 'Mark week practiced';
   }

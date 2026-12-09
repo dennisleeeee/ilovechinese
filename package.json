@@ -2,7 +2,7 @@
   "name": "ilovechinese",
   "private": true,
   "scripts": {
-    "build": "node -e \"const fs = require('node:fs'); fs.mkdirSync('dist', { recursive: true }); for (const file of ['index.html', 'styles.css', 'app.js', 'progress.js', 'accounts.js']) fs.copyFileSync(file, 'dist/' + file);\""
+    "build": "node -e \"const fs = require('node:fs'); fs.mkdirSync('dist', { recursive: true }); for (const file of ['index.html', 'styles.css', 'app.js', 'accounts.js']) fs.copyFileSync(file, 'dist/' + file);\""
   },
   "dependencies": {
     "@vercel/blob": "^2.3.0"
