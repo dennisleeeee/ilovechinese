@@ -20,6 +20,7 @@
   let viewer = hash.get('view');
   let learner = null;
   let syncing = false;
+  let endpoint = 'api/progress';
 
   try {
     const saved = JSON.parse(localStorage.getItem(stateKey));
@@ -46,15 +47,23 @@
     const headers = {};
     if (token) headers.Authorization = `Bearer ${token}`;
     if (event) headers['Content-Type'] = 'application/json';
-    const response = await fetch('progress.php', {
+    const options = {
       method: event ? 'POST' : 'GET',
       headers,
       body: event ? JSON.stringify(event) : undefined,
-      signal: AbortSignal.timeout(8000),
       cache: 'no-store',
-    });
-    const data = await response.json().catch(() => null);
-    if (!data || !response.ok) throw new Error(data?.error || 'The progress server did not respond.');
+    };
+    const send = path => fetch(path, { ...options, signal: AbortSignal.timeout(8000) });
+    let response = await send(endpoint);
+    let data = await response.json().catch(() => null);
+    if (!data && endpoint !== 'progress.php' && response.status === 404) {
+      response = await send('progress.php');
+      data = await response.json().catch(() => null);
+      if (data) endpoint = 'progress.php';
+    }
+    if (!data || !response.ok) {
+      throw new Error(data?.error || 'Shared progress is unavailable on this site. Open the deployed ilovechinese site and try again.');
+    }
     return data;
   }
 
@@ -162,7 +171,7 @@
     dashboard.hidden = false;
     byId('progress-nav').href = shareUrl('view', viewer);
     void refreshDashboard();
-    setInterval(() => { if (!document.hidden) void refreshDashboard(); }, 30_000);
+    setInterval(() => { if (!document.hidden) void refreshDashboard(); }, 120_000);
   }
 
   createButton.addEventListener('click', async () => {
