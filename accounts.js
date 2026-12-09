@@ -62,7 +62,7 @@
     const create = `Create ${roleName} account`;
     byId('account-title').textContent = registerMode ? create : 'Sign in';
     byId('account-intro').textContent = registerMode
-      ? (learnerRole ? 'Connect to share completed weeks and voice notes with your reviewer.' : 'Create an account to track practice and mark speaking quizzes.')
+      ? (learnerRole ? 'Connect to share completed lessons and voice notes with your reviewer.' : 'Create an account to track practice and mark speaking quizzes.')
       : 'Sign in to ilovechinese.';
     byId('account-name-field').hidden = !registerMode;
     byId('account-name').disabled = !registerMode;
@@ -91,7 +91,7 @@
     const card = element('article');
     card.className = 'voice-card';
     const week = voice.week ?? 0;
-    card.append(element('h5', `Week ${week + 1} · Submitted ${dateFormat.format(new Date(voice.submittedAt))}`));
+    card.append(element('h5', `Lesson ${week + 1} · Submitted ${dateFormat.format(new Date(voice.submittedAt))}`));
     card.append(element('p', Number.isInteger(voice.score) ? `Score ${voice.score}/5` : 'Awaiting marking'));
     if (voice.feedback) card.append(element('p', voice.feedback));
     if (!reviewer) return card;
@@ -100,7 +100,7 @@
     const prompts = element('ol');
     prompts.className = 'speaking-prompts';
     showQuizPrompts(prompts, week);
-    questions.append(element('summary', `Week ${week + 1} quiz questions`), prompts);
+    questions.append(element('summary', `Lesson ${week + 1} quiz questions`), prompts);
 
     const play = element('button', 'Load voice note');
     play.className = 'secondary';
@@ -209,8 +209,8 @@
       }));
       learnerSelect.value = data.learnerId || '';
     }
-    byId('account-week-count').textContent = `${weeks.size} of ${course.length} weeks practiced`;
-    fillList(byId('account-weeks'), [...weeks].sort().map(week => `Week ${week + 1} · ${course[week][0]}`), 'No completed weeks yet');
+    byId('account-week-count').textContent = `${weeks.size} of ${course.length} lessons practiced`;
+    fillList(byId('account-weeks'), [...weeks].sort().map(week => `Lesson ${week + 1} · ${course[week][0]}`), 'No completed lessons yet');
     const signature = JSON.stringify([data.username, data.learnerId, data.voices]);
     if (signature !== voiceSignature) {
       voiceSignature = signature;
@@ -234,7 +234,7 @@
       }
       status.textContent = '';
     } catch (error) {
-      status.textContent = `Your week update is waiting to sync. ${error.message}`;
+      status.textContent = `Your lesson update is waiting to sync. ${error.message}`;
     } finally {
       sendingWeeks = false;
       signout.disabled = false;
@@ -344,7 +344,7 @@
     const hadFile = voiceFile.files.length > 0;
     voiceForm.reset();
     voiceKey = undefined;
-    voiceStatus.textContent = hadFile ? `Choose a voice note for the Week ${currentWeek + 1} quiz.` : '';
+    voiceStatus.textContent = hadFile ? `Choose a voice note for the Lesson ${currentWeek + 1} quiz.` : '';
   });
   voiceForm.addEventListener('submit', async event => {
     event.preventDefault();
@@ -357,13 +357,13 @@
     const week = currentWeek;
     button.disabled = true;
     voiceFile.disabled = true;
-    voiceStatus.textContent = `Uploading Week ${week + 1} voice note…`;
+    voiceStatus.textContent = `Uploading Lesson ${week + 1} voice note…`;
     voiceKey ||= key();
     try {
       await request(`api/voice?id=${voiceKey}&week=${week}`, { method: 'POST', body: file });
       voiceForm.reset();
       voiceKey = undefined;
-      voiceStatus.textContent = `Week ${week + 1} voice note submitted for marking.`;
+      voiceStatus.textContent = `Lesson ${week + 1} voice note submitted for marking.`;
       const data = await accountRequest();
       if (profile) showProfile(data);
     } catch (error) {
@@ -380,7 +380,7 @@
   });
 
   reviewWeek.append(...course.map(([topic], week) => {
-    const option = element('option', `Week ${week + 1} · ${topic}`);
+    const option = element('option', `Lesson ${week + 1} · ${topic}`);
     option.value = week;
     return option;
   }));

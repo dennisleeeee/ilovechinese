@@ -113,6 +113,17 @@ const course = [
 
 const completed = new Set();
 
+const completionQuotes = [
+  'Every phrase you say out loud is one you can use tomorrow.',
+  'Practice turns a familiar sound into a phrase you can say with confidence.',
+  'One good question can start a whole conversation.',
+  'The next time you order something, you already know what to say.',
+  'A few words can make someone feel understood.',
+  'Every sentence you build gives you more ways to say what you mean.',
+  'A little practice today makes the next conversation feel easier.',
+  'The Mandarin you practiced here can help someone feel welcome.',
+];
+
 const quizPrompts = [
   [
     'Greet someone in the morning.', 'Tell someone you’re hungry.', 'Thank someone.',
@@ -154,15 +165,19 @@ let currentLesson = 0;
 const weeks = document.querySelector('#weeks');
 const lesson = document.querySelector('#lesson');
 const progress = document.querySelector('#course-progress');
+const progressBar = document.querySelector('#course-progress-bar');
+progressBar.max = course.length;
 const practiceTitle = document.querySelector('#practice-title');
 const speechStatus = document.querySelector('#speech-status');
 
 function updateRoadmap() {
   for (const [index, button] of [...weeks.querySelectorAll('button')].entries()) {
     button.setAttribute('aria-pressed', String(index === currentWeek));
-    button.querySelector('small').textContent = `Week ${index + 1}${completed.has(index) ? ' · Complete' : ''}`;
+    button.querySelector('small').textContent = `Lesson ${index + 1}${completed.has(index) ? ' · Complete' : ''}`;
   }
-  progress.textContent = `${completed.size} of ${course.length} weeks practiced`;
+  progress.textContent = `${completed.size} of ${course.length} lessons practiced`;
+  progressBar.value = completed.size;
+  progressBar.setAttribute('aria-valuetext', progress.textContent);
 }
 
 function replaceCompletedWeeks(weeks) {
@@ -170,7 +185,7 @@ function replaceCompletedWeeks(weeks) {
   for (const week of weeks) completed.add(week);
   updateRoadmap();
   lesson.querySelector('#week-complete').textContent = completed.has(currentWeek)
-    ? 'Undo week completion' : 'Mark week practiced';
+    ? 'Undo lesson completion' : 'Mark lesson practiced';
 }
 
 function showQuizPrompts(list, week) {
@@ -183,7 +198,7 @@ function showQuizPrompts(list, week) {
 }
 
 function renderQuiz() {
-  document.querySelector('#quiz-title').textContent = `Week ${currentWeek + 1} speaking quiz`;
+  document.querySelector('#quiz-title').textContent = `Lesson ${currentWeek + 1} speaking quiz`;
   document.querySelector('#quiz-topic').textContent = course[currentWeek][0];
   showQuizPrompts(document.querySelector('#quiz-prompts'), currentWeek);
 }
@@ -211,9 +226,10 @@ function renderLesson() {
         </li>
       `).join('')}
     </ul>
+    <p class="lesson-quote" id="lesson-quote" role="status"></p>
     <div class="lesson-footer">
-      <button class="secondary" type="button" id="week-complete">${isComplete ? 'Undo week completion' : 'Mark week practiced'}</button>
-      <a href="#quiz">Take Week ${currentWeek + 1} quiz</a>
+      <button class="secondary" type="button" id="week-complete">${isComplete ? 'Undo lesson completion' : 'Mark lesson practiced'}</button>
+      <a href="#quiz">Take Lesson ${currentWeek + 1} quiz</a>
     </div>`;
 }
 
@@ -251,7 +267,8 @@ lesson.addEventListener('click', (event) => {
     const update = {type: 'week', week: currentWeek, value};
     window.accountProgress?.record(update);
     updateRoadmap();
-    event.target.textContent = completed.has(currentWeek) ? 'Undo week completion' : 'Mark week practiced';
+    event.target.textContent = value ? 'Undo lesson completion' : 'Mark lesson practiced';
+    lesson.querySelector('#lesson-quote').textContent = value ? `“${completionQuotes[currentWeek]}”` : '';
   }
 });
 

@@ -44,7 +44,7 @@ export async function POST(request) {
     if (input.action === 'week') {
       const { account } = await requireAccount(request, 'learner');
       if (!isCourseWeek(input.week) || ![0, 1].includes(input.value) || !isKey(input.key)) {
-        throw new RequestError(400, 'Choose a valid practice week.');
+        throw new RequestError(400, 'Choose a valid lesson.');
       }
       const pair = await updateJson(pairPath(account.pairId), state => {
         const learner = editableLearners(state)[account.id];

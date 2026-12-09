@@ -7,7 +7,7 @@ const voicePath = (pairId, learnerId, id) => `voices/${workspaceVersion}/${pairI
 
 function existingSubmission(voices, id, week) {
   const voice = voices.find(item => item.id === id);
-  if (voice && (voice.week ?? 0) !== week) throw new RequestError(409, 'This voice note was submitted for a different week.');
+  if (voice && (voice.week ?? 0) !== week) throw new RequestError(409, 'This voice note was submitted for a different lesson.');
   return voice;
 }
 

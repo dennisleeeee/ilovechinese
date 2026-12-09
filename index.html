@@ -44,6 +44,13 @@
       </div>
     </section>
     <div id="learner-course" hidden>
+    <section class="course-status" aria-labelledby="course-progress-title">
+      <div class="course-status-heading">
+        <h2 id="course-progress-title">Your progress</h2>
+        <p id="course-progress"></p>
+      </div>
+      <progress id="course-progress-bar" value="0" max="8" aria-labelledby="course-progress-title"></progress>
+    </section>
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
         <p class="hero-greeting"><span lang="zh-Latn">Nǐ hǎo</span> · Hello</p>
@@ -57,7 +64,6 @@
     <section class="roadmap section" id="roadmap" aria-labelledby="roadmap-title">
       <div class="section-heading">
         <div><h2 id="roadmap-title">Your learning roadmap</h2><p>Five new phrases a day, 10–15 minutes of practice.</p></div>
-        <p class="progress" id="course-progress" aria-live="polite"></p>
       </div>
       <ol class="weeks" id="weeks"></ol>
     </section>
@@ -129,7 +135,7 @@
           <ul id="account-weeks"></ul>
           <section id="reviewer-quiz" aria-labelledby="reviewer-quiz-title" hidden>
             <h4 id="reviewer-quiz-title">Speaking quiz questions</h4>
-            <label for="reviewer-quiz-week">Quiz week</label>
+            <label for="reviewer-quiz-week">Quiz lesson</label>
             <select id="reviewer-quiz-week"></select>
             <ol class="speaking-prompts" id="reviewer-quiz-prompts"></ol>
           </section>
