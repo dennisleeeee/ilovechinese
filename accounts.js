@@ -10,6 +10,7 @@
   const signout = byId('account-signout');
   const learnerSelect = byId('account-learner');
   const refresh = byId('account-refresh');
+  const reviewWeek = byId('reviewer-quiz-week');
   const voiceForm = byId('voice-form');
   const voiceFile = byId('voice-file');
   const voiceStatus = byId('voice-status');
@@ -89,10 +90,17 @@
   function voiceCard(voice, reviewer, learner) {
     const card = element('article');
     card.className = 'voice-card';
-    card.append(element('h5', `Submitted ${dateFormat.format(new Date(voice.submittedAt))}`));
+    const week = voice.week ?? 0;
+    card.append(element('h5', `Week ${week + 1} · Submitted ${dateFormat.format(new Date(voice.submittedAt))}`));
     card.append(element('p', Number.isInteger(voice.score) ? `Score ${voice.score}/5` : 'Awaiting marking'));
     if (voice.feedback) card.append(element('p', voice.feedback));
     if (!reviewer) return card;
+
+    const questions = element('details');
+    const prompts = element('ol');
+    prompts.className = 'speaking-prompts';
+    showQuizPrompts(prompts, week);
+    questions.append(element('summary', `Week ${week + 1} quiz questions`), prompts);
 
     const play = element('button', 'Load voice note');
     play.className = 'secondary';
@@ -153,7 +161,7 @@
         save.disabled = false;
       }
     });
-    card.append(play, player, mark);
+    card.append(questions, play, player, mark);
     return card;
   }
 
@@ -192,6 +200,7 @@
     byId('account-profile').textContent = reviewer ? (data.learnerName ? `${data.learnerName}’s progress` : 'Learner progress') : `${data.name}’s progress`;
     byId('account-invite-panel').hidden = !reviewer;
     byId('account-learner-field').hidden = !reviewer || !data.learners.length;
+    byId('reviewer-quiz').hidden = !reviewer;
     if (reviewer) {
       learnerSelect.replaceChildren(...data.learners.map(learner => {
         const option = element('option', learner.username ? `${learner.name} (${learner.username})` : learner.name);
@@ -330,6 +339,13 @@
   });
 
   voiceFile.addEventListener('change', () => { voiceKey = undefined; voiceStatus.textContent = ''; });
+  document.addEventListener('quizweekchange', () => {
+    if (voiceFile.disabled) return;
+    const hadFile = voiceFile.files.length > 0;
+    voiceForm.reset();
+    voiceKey = undefined;
+    voiceStatus.textContent = hadFile ? `Choose a voice note for the Week ${currentWeek + 1} quiz.` : '';
+  });
   voiceForm.addEventListener('submit', async event => {
     event.preventDefault();
     const file = voiceFile.files[0];
@@ -338,26 +354,39 @@
       return;
     }
     const button = voiceForm.querySelector('button');
+    const week = currentWeek;
     button.disabled = true;
     voiceFile.disabled = true;
-    voiceStatus.textContent = 'Uploading voice note…';
+    voiceStatus.textContent = `Uploading Week ${week + 1} voice note…`;
     voiceKey ||= key();
     try {
-      await request(`api/voice?id=${voiceKey}`, { method: 'POST', body: file });
+      await request(`api/voice?id=${voiceKey}&week=${week}`, { method: 'POST', body: file });
       voiceForm.reset();
       voiceKey = undefined;
-      voiceStatus.textContent = 'Voice note submitted for marking.';
+      voiceStatus.textContent = `Week ${week + 1} voice note submitted for marking.`;
       const data = await accountRequest();
       if (profile) showProfile(data);
     } catch (error) {
       if (voiceKey) voiceStatus.textContent = error.message;
       else status.textContent = error.message;
     } finally {
+      if (currentWeek !== week) {
+        voiceForm.reset();
+        voiceKey = undefined;
+      }
       button.disabled = false;
       voiceFile.disabled = false;
     }
   });
 
+  reviewWeek.append(...course.map(([topic], week) => {
+    const option = element('option', `Week ${week + 1} · ${topic}`);
+    option.value = week;
+    return option;
+  }));
+  const reviewPrompts = byId('reviewer-quiz-prompts');
+  showQuizPrompts(reviewPrompts, 0);
+  reviewWeek.addEventListener('change', () => showQuizPrompts(reviewPrompts, Number(reviewWeek.value)));
   accessMode();
   if (location.protocol !== 'file:') {
     void accountRequest().then(data => {

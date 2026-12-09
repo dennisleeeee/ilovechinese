@@ -5,6 +5,7 @@ export const hash = value => createHash('sha256').update(value).digest('hex');
 export const randomId = (bytes = 16) => randomBytes(bytes).toString('hex');
 export const isKey = value => typeof value === 'string' && /^[a-f0-9]{32}$/.test(value);
 export const isToken = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+export const isCourseWeek = week => Number.isInteger(week) && week >= 0 && week < 8;
 export const workspaceVersion = 'v2';
 export const pairPath = id => `progress/${workspaceVersion}/${id}.json`;
 

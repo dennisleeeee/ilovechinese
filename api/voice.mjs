@@ -1,9 +1,15 @@
 import { get, head, put } from '@vercel/blob';
 import { requireAccount } from '../server/accounts.mjs';
-import { checkOrigin, editableLearners, errorResponse, headers, isKey, json, learnerForAccount, pairPath, RequestError, updateJson, workspaceVersion } from '../server/store.mjs';
+import { checkOrigin, editableLearners, errorResponse, headers, isCourseWeek, isKey, json, learnerForAccount, pairPath, RequestError, updateJson, workspaceVersion } from '../server/store.mjs';
 
 const maxBytes = 4 * 1024 * 1024;
 const voicePath = (pairId, learnerId, id) => `voices/${workspaceVersion}/${pairId}/${learnerId ? `${learnerId}/` : ''}${id}`;
+
+function existingSubmission(voices, id, week) {
+  const voice = voices.find(item => item.id === id);
+  if (voice && (voice.week ?? 0) !== week) throw new RequestError(409, 'This voice note was submitted for a different week.');
+  return voice;
+}
 
 function audioType(buffer) {
   const start = buffer.toString('ascii', 0, 4);
@@ -36,10 +42,13 @@ export async function POST(request) {
   try {
     checkOrigin(request);
     const { account, pair } = await requireAccount(request, 'learner');
-    const id = new URL(request.url).searchParams.get('id');
-    if (!isKey(id)) throw new RequestError(400, 'This voice submission was invalid.');
+    const params = new URL(request.url).searchParams;
+    const id = params.get('id');
+    const rawWeek = params.get('week') ?? '0';
+    const week = Number(rawWeek);
+    if (!isKey(id) || !isCourseWeek(week) || String(week) !== rawWeek) throw new RequestError(400, 'This voice submission was invalid.');
     const { progress } = learnerForAccount(pair, account);
-    if (progress.voices.some(voice => voice.id === id)) return json(200, { id });
+    if (existingSubmission(progress.voices, id, week)) return json(200, { id });
     if (Number(request.headers.get('Content-Length')) > maxBytes) throw new RequestError(413, 'Choose a voice note up to 4 MB.');
     const buffer = Buffer.from(await request.arrayBuffer());
     if (buffer.length > maxBytes) throw new RequestError(413, 'Choose a voice note up to 4 MB.');
@@ -47,7 +56,7 @@ export async function POST(request) {
     if (!contentType) throw new RequestError(415, 'Choose an MP3, M4A, WAV, WebM, Ogg, or AAC audio file.');
 
     const path = voicePath(account.pairId, account.id, id);
-    let voice = { id, contentType, size: buffer.length, submittedAt: new Date().toISOString() };
+    let voice = { id, week, contentType, size: buffer.length, submittedAt: new Date().toISOString() };
     try {
       await put(path, buffer, { access: 'private', contentType });
     } catch (error) {
@@ -57,7 +66,7 @@ export async function POST(request) {
     }
     await updateJson(pairPath(account.pairId), state => {
       const learner = editableLearners(state)[account.id];
-      if (learner.voices.some(voice => voice.id === id)) return false;
+      if (existingSubmission(learner.voices, id, week)) return false;
       learner.voices.unshift(voice);
       learner.lastActivity = new Date().toISOString();
     });

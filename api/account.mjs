@@ -1,5 +1,5 @@
 import { closeSession, openSession, register, requireAccount, signIn } from '../server/accounts.mjs';
-import { editableLearners, errorResponse, hash, isKey, json, learnerForAccount, learnerRecords, liveInvitations, pairPath, randomId, requestJson, RequestError, updateJson } from '../server/store.mjs';
+import { editableLearners, errorResponse, hash, isCourseWeek, isKey, json, learnerForAccount, learnerRecords, liveInvitations, pairPath, randomId, requestJson, RequestError, updateJson } from '../server/store.mjs';
 
 function view(account, pair, requestedId) {
   const { name, username, role } = account;
@@ -43,7 +43,7 @@ export async function POST(request) {
 
     if (input.action === 'week') {
       const { account } = await requireAccount(request, 'learner');
-      if (!Number.isInteger(input.week) || input.week < 0 || input.week >= 8 || ![0, 1].includes(input.value) || !isKey(input.key)) {
+      if (!isCourseWeek(input.week) || ![0, 1].includes(input.value) || !isKey(input.key)) {
         throw new RequestError(400, 'Choose a valid practice week.');
       }
       const pair = await updateJson(pairPath(account.pairId), state => {

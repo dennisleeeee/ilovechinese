@@ -71,7 +71,7 @@ h1 { font-size: clamp(3.4rem, 7.4vw, 6.3rem); }
 .listen { background: var(--sage); border: 1px solid transparent; border-radius: .45rem; padding: .4rem .65rem; min-height: 2.75rem; font-size: .875rem; font-weight: 650; }
 .listen:hover { border-color: #719174; }
 .listen:disabled { opacity: .6; }
-.lesson-footer { margin-top: 1rem; }
+.lesson-footer { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-top: 1rem; }
 .practice-sidebar { display: grid; gap: 1rem; }
 .tones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin-top: .85rem; }
 .tone { display: grid; text-align: left; padding: .55rem .65rem; background: var(--sage); border: 1px solid transparent; border-radius: .5rem; }
@@ -104,6 +104,8 @@ h1 { font-size: clamp(3.4rem, 7.4vw, 6.3rem); }
 .voice-card h5 { font-size: 1rem; margin: 0 0 .35rem; }
 .voice-card p { overflow-wrap: anywhere; white-space: pre-wrap; }
 .voice-card audio { width: 100%; }
+.voice-card details { margin: .55rem 0; }
+.voice-card summary { cursor: pointer; }
 .mark-form { margin-top: .8rem; }
 .mark-form input { display: block; width: 6.5rem; }
 .dashboard-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .75rem; }

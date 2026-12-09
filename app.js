@@ -42,7 +42,7 @@ const course = [
   ['Greetings and everyday expressions', [
     ['Basic greetings', greetings],
     ['Everyday Chinese', everyday],
-    ['Couple edition', couple],
+    ['Lovey Dovey edition', couple],
   ]],
   ['Numbers, time and dates', [
     ['Numbers 1 to 5', [
@@ -83,7 +83,7 @@ const course = [
       ['别担心', 'bié dān xīn', 'Don’t worry'],
       ['有你真好', 'yǒu nǐ zhēn hǎo', 'I’m glad I have you'],
     ]],
-    ['Couple edition', couple],
+    ['Lovey Dovey edition', couple],
   ]],
   ['Building simple sentences', [['Talking about yourself', [
     ['我喜欢喝茶', 'wǒ xǐ huan hē chá', 'I like drinking tea'],
@@ -113,6 +113,42 @@ const course = [
 
 const completed = new Set();
 
+const quizPrompts = [
+  [
+    'Greet someone in the morning.', 'Tell someone you’re hungry.', 'Thank someone.',
+    'Tell someone you miss them.', 'Ask for a hug.',
+  ],
+  [
+    'Say the number seven.', 'Ask what time it is.', 'Say it’s two o’clock.',
+    'Ask what today’s date is.', 'Say today is the fifth.',
+  ],
+  [
+    'Ask someone their name.', 'Introduce yourself as Anna.', 'Ask what something is.',
+    'Say this is your phone.', 'Ask someone to say that again.',
+  ],
+  [
+    'Ask for some water.', 'Order a cup of tea.', 'Ask if there is a menu.',
+    'Ask politely if a dish is spicy.', 'Ask for the bill.',
+  ],
+  [
+    'Say you’re happy.', 'Say you’re a little nervous.', 'Ask someone if they’re okay.',
+    'Tell someone not to worry.', 'Tell someone you’re glad you have them.',
+  ],
+  [
+    'Say you like drinking tea.', 'Say you want to go eat.', 'Say you’re busy today.',
+    'Say you’re free tomorrow.', 'Say you’re learning Chinese.',
+  ],
+  [
+    'Ask if someone is free today.', 'Suggest eating together.', 'Ask what time to meet.',
+    'Ask if six o’clock works.', 'Say okay and that you’ll see them in a bit.',
+  ],
+  [
+    'Welcome a passenger aboard.', 'Politely ask for a passenger’s seat number.',
+    'Ask a passenger to fasten their seat belt.', 'Ask a passenger what they’d like to drink.',
+    'Ask a passenger if they need any help.',
+  ],
+];
+
 let currentWeek = 0;
 let currentLesson = 0;
 const weeks = document.querySelector('#weeks');
@@ -135,6 +171,21 @@ function replaceCompletedWeeks(weeks) {
   updateRoadmap();
   lesson.querySelector('#week-complete').textContent = completed.has(currentWeek)
     ? 'Undo week completion' : 'Mark week practiced';
+}
+
+function showQuizPrompts(list, week) {
+  const items = quizPrompts[week].map(prompt => {
+    const item = document.createElement('li');
+    item.textContent = prompt;
+    return item;
+  });
+  list.replaceChildren(...items);
+}
+
+function renderQuiz() {
+  document.querySelector('#quiz-title').textContent = `Week ${currentWeek + 1} speaking quiz`;
+  document.querySelector('#quiz-topic').textContent = course[currentWeek][0];
+  showQuizPrompts(document.querySelector('#quiz-prompts'), currentWeek);
 }
 
 function renderLesson() {
@@ -162,6 +213,7 @@ function renderLesson() {
     </ul>
     <div class="lesson-footer">
       <button class="secondary" type="button" id="week-complete">${isComplete ? 'Undo week completion' : 'Mark week practiced'}</button>
+      <a href="#quiz">Take Week ${currentWeek + 1} quiz</a>
     </div>`;
 }
 
@@ -172,10 +224,15 @@ weeks.innerHTML = course.map(([title], index) => `
 weeks.addEventListener('click', (event) => {
   const button = event.target.closest('[data-week]');
   if (!button) return;
+  const weekChanged = currentWeek !== Number(button.dataset.week);
   currentWeek = Number(button.dataset.week);
   currentLesson = 0;
   updateRoadmap();
   renderLesson();
+  if (weekChanged) {
+    renderQuiz();
+    document.dispatchEvent(new Event('quizweekchange'));
+  }
   practiceTitle.focus({ preventScroll: true });
   document.querySelector('#practice').scrollIntoView();
 });
@@ -237,3 +294,4 @@ document.querySelector('#practice').addEventListener('click', (event) => {
 
 updateRoadmap();
 renderLesson();
+renderQuiz();

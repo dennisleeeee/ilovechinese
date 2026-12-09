@@ -89,15 +89,10 @@
     </section>
 
     <section class="section quiz-section" id="quiz" aria-labelledby="quiz-title">
-      <div class="section-heading"><div><h2 id="quiz-title">Speaking quiz</h2><p>Say your answers in Mandarin, in order, in one voice note. Each prompt is worth one point.</p></div></div>
+      <div class="section-heading"><div><h2 id="quiz-title">Speaking quiz</h2><p id="quiz-topic"></p></div></div>
       <div class="panel quiz">
-        <ol class="speaking-prompts">
-          <li>Greet someone in the morning.</li>
-          <li>Tell someone you’re hungry.</li>
-          <li>Thank someone.</li>
-          <li>Tell someone you miss them.</li>
-          <li>Ask for a hug.</li>
-        </ol>
+        <p>Say your answers in Mandarin, in order, in one voice note. Each prompt is worth one point.</p>
+        <ol class="speaking-prompts" id="quiz-prompts"></ol>
         <p id="voice-sign-in"><a href="#progress">Sign in as the learner</a> to submit your voice note.</p>
         <form id="voice-form" method="post" hidden>
           <label for="voice-file">Voice note</label>
@@ -132,6 +127,12 @@
           </div>
           <h4 id="account-week-count"></h4>
           <ul id="account-weeks"></ul>
+          <section id="reviewer-quiz" aria-labelledby="reviewer-quiz-title" hidden>
+            <h4 id="reviewer-quiz-title">Speaking quiz questions</h4>
+            <label for="reviewer-quiz-week">Quiz week</label>
+            <select id="reviewer-quiz-week"></select>
+            <ol class="speaking-prompts" id="reviewer-quiz-prompts"></ol>
+          </section>
           <h4>Speaking quiz submissions</h4>
           <div id="account-voices"></div>
         </div>
