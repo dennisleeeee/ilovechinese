@@ -160,6 +160,44 @@ const quizPrompts = [
   ],
 ];
 
+const quizDialogues = [
+  ['Greet someone in the morning', [
+    ['Partner', '早安！', 'zǎo ān!', 'Good morning!'],
+    ['You', '早安！', 'zǎo ān!', 'Good morning!'],
+  ]],
+  ['Ask what time it is', [
+    ['Partner', '现在几点？', 'xiàn zài jǐ diǎn?', 'What time is it?'],
+    ['You', '现在两点。', 'xiàn zài liǎng diǎn.', 'It’s two o’clock.'],
+  ]],
+  ['Introduce yourself', [
+    ['Partner', '你叫什么名字？', 'nǐ jiào shén me míng zi?', 'What’s your name?'],
+    ['You', '我叫安娜。', 'wǒ jiào ān nà.', 'My name is Anna.'],
+  ]],
+  ['Order a drink', [
+    ['Partner', '你想喝什么？', 'nǐ xiǎng hē shén me?', 'What would you like to drink?'],
+    ['You', '我想喝水。', 'wǒ xiǎng hē shuǐ.', 'I’d like some water.'],
+  ]],
+  ['Talk about how you feel', [
+    ['Partner', '你还好吗？', 'nǐ hái hǎo ma?', 'Are you okay?'],
+    ['You', '我有点紧张。', 'wǒ yǒu diǎn jǐn zhāng.', 'I’m a little nervous.'],
+    ['Partner', '别担心。', 'bié dān xīn.', 'Don’t worry.'],
+  ]],
+  ['Say what you like', [
+    ['Partner', '你喜欢喝什么？', 'nǐ xǐ huan hē shén me?', 'What do you like to drink?'],
+    ['You', '我喜欢喝茶。', 'wǒ xǐ huan hē chá.', 'I like drinking tea.'],
+  ]],
+  ['Make plans to meet', [
+    ['Partner', '我们几点见？', 'wǒ men jǐ diǎn jiàn?', 'What time shall we meet?'],
+    ['You', '六点可以吗？', 'liù diǎn kě yǐ ma?', 'Does six o’clock work?'],
+    ['Partner', '可以，六点见。', 'kě yǐ, liù diǎn jiàn.', 'Yes, see you at six.'],
+  ]],
+  ['Welcome a passenger aboard', [
+    ['Partner', '您好！', 'nín hǎo!', 'Hello!'],
+    ['You', '欢迎登机！', 'huān yíng dēng jī!', 'Welcome aboard!'],
+    ['Partner', '谢谢！', 'xiè xie!', 'Thank you!'],
+  ]],
+];
+
 let currentWeek = 0;
 let currentLesson = 0;
 const weeks = document.querySelector('#weeks');
@@ -168,7 +206,6 @@ const progress = document.querySelector('#course-progress');
 const progressBar = document.querySelector('#course-progress-bar');
 progressBar.max = course.length;
 const practiceTitle = document.querySelector('#practice-title');
-const speechStatus = document.querySelector('#speech-status');
 
 function updateRoadmap() {
   for (const [index, button] of [...weeks.querySelectorAll('button')].entries()) {
@@ -201,6 +238,18 @@ function renderQuiz() {
   document.querySelector('#quiz-title').textContent = `Lesson ${currentWeek + 1} speaking quiz`;
   document.querySelector('#quiz-topic').textContent = course[currentWeek][0];
   showQuizPrompts(document.querySelector('#quiz-prompts'), currentWeek);
+  const [title, turns] = quizDialogues[currentWeek];
+  document.querySelector('#quiz-dialogue-title').textContent = title;
+  document.querySelector('#quiz-dialogue-status').textContent = '';
+  document.querySelector('#quiz-dialogue-lines').innerHTML = turns.map(([speaker, hanzi, pinyin, english], index) => `
+    <li class="dialogue-turn${speaker === 'You' ? ' your-turn' : ''}">
+      <div class="dialogue-line">
+        <span class="dialogue-speaker">${speaker}</span>
+        <strong class="pinyin" lang="zh-Latn">${pinyin}</strong>
+        <span class="translation">${english}</span>
+      </div>
+      <button class="listen" type="button" data-say="${hanzi}" aria-label="Listen to line ${index + 1}, ${speaker.toLowerCase()}">Listen</button>
+    </li>`).join('');
 }
 
 function renderLesson() {
@@ -279,9 +328,10 @@ document.querySelector('#tones').innerHTML = tones.map(([hanzi, pinyin, meaning]
   </button>
 `).join('');
 
-document.querySelector('#practice').addEventListener('click', (event) => {
+function listenToMandarin(event) {
   const button = event.target.closest('[data-say]');
   if (!button) return;
+  const speechStatus = event.currentTarget.querySelector('[data-speech-status]');
   const synthesizer = window.speechSynthesis;
   if (!synthesizer || !window.SpeechSynthesisUtterance) {
     speechStatus.textContent = 'Speech playback is unavailable in this browser.';
@@ -307,7 +357,10 @@ document.querySelector('#practice').addEventListener('click', (event) => {
     speechStatus.textContent = 'Mandarin audio could not play. Check your device’s speech settings.';
   };
   synthesizer.speak(utterance);
-});
+}
+
+document.querySelector('#practice').addEventListener('click', listenToMandarin);
+document.querySelector('#quiz-dialogue').addEventListener('click', listenToMandarin);
 
 updateRoadmap();
 renderLesson();

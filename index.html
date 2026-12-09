@@ -91,11 +91,17 @@
           </section>
         </aside>
       </div>
-      <p class="speech-status" id="speech-status" role="status"></p>
+      <p class="speech-status" role="status" data-speech-status></p>
     </section>
 
     <section class="section quiz-section" id="quiz" aria-labelledby="quiz-title">
       <div class="section-heading"><div><h2 id="quiz-title">Speaking quiz</h2><p id="quiz-topic"></p></div></div>
+      <section class="panel quiz dialogue" id="quiz-dialogue" aria-labelledby="quiz-dialogue-title">
+        <h3 id="quiz-dialogue-title"></h3>
+        <p>Listen to your partner’s line, say your reply out loud, then tap Listen on your line to check.</p>
+        <ol class="dialogue-lines" id="quiz-dialogue-lines"></ol>
+        <p class="speech-status" id="quiz-dialogue-status" role="status" data-speech-status></p>
+      </section>
       <div class="panel quiz">
         <p>Say your answers in Mandarin, in order, in one voice note. Each prompt is worth one point.</p>
         <ol class="speaking-prompts" id="quiz-prompts"></ol>
