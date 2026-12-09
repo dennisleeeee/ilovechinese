@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An eight-week conversational Mandarin course for Anna, with pronunciation practice and a beginner quiz.">
+  <title>ilovechinese</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="#main"><span class="brand-mark" lang="zh-Hans" aria-hidden="true">爱</span> ilovechinese</a>
+      <nav aria-label="Main navigation">
+        <a href="#roadmap">Roadmap</a><a href="#practice">Practice</a><a href="#quiz">Quiz</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell" id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="hero-greeting"><span lang="zh-Hans">你好</span> · Nǐ hǎo</p>
+        <h1 id="hero-title">Let’s speak<br>Mandarin.</h1>
+        <p>Anna, start with the phrases you can use together every day.</p>
+        <a class="button hero-button" href="#practice">Start practicing</a>
+      </div>
+      <div class="hero-art" aria-hidden="true"><span lang="zh-Hans">你好</span></div>
+    </section>
+
+    <section class="roadmap section" id="roadmap" aria-labelledby="roadmap-title">
+      <div class="section-heading">
+        <div><h2 id="roadmap-title">Your learning roadmap</h2><p>Five new phrases a day, 10–15 minutes of practice.</p></div>
+        <p class="progress" id="course-progress" aria-live="polite"></p>
+      </div>
+      <ol class="weeks" id="weeks"></ol>
+    </section>
+
+    <section class="section" id="practice" aria-labelledby="practice-title">
+      <div class="section-heading"><div><h2 id="practice-title" tabindex="-1">Practice together</h2><p>Read the pinyin, listen if your device supports Mandarin speech, then say it out loud.</p></div></div>
+      <div class="practice-layout">
+        <article class="panel lesson" id="lesson"></article>
+        <aside class="practice-sidebar">
+          <section class="panel tone-panel" aria-labelledby="tones-title">
+            <h3 id="tones-title">The four tones</h3>
+            <p>Listen to how the pitch changes the meaning of <em>ma</em>.</p>
+            <div class="tones" id="tones"></div>
+          </section>
+          <section class="panel routine" aria-labelledby="routine-title">
+            <h3 id="routine-title">Make it a daily habit</h3>
+            <ul>
+              <li>Text a greeting in the morning.</li>
+              <li>Try five phrases during the day.</li>
+              <li>Name foods and drinks at meals.</li>
+              <li>Trade simple questions on a drive.</li>
+              <li>Recall a phrase before bed.</li>
+              <li>Quiz each other on Sunday.</li>
+            </ul>
+          </section>
+        </aside>
+      </div>
+      <p class="speech-status" id="speech-status" role="status"></p>
+    </section>
+
+    <section class="section quiz-section" id="quiz" aria-labelledby="quiz-title">
+      <div class="section-heading"><div><h2 id="quiz-title">Beginner Mandarin quiz</h2><p>See how many greetings and everyday phrases you remember.</p></div></div>
+      <form class="panel quiz" id="quiz-form"></form>
+    </section>
+    <noscript><p>Enable JavaScript to open the lessons and take the quiz.</p></noscript>
+  </main>
+  <footer class="site-footer"><div class="shell">ilovechinese</div></footer>
+</body>
+</html>
